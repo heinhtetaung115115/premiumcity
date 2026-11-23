@@ -2,7 +2,8 @@ import Link from 'next/link';
 import { requireAdmin } from '@/lib/session';
 import { getServiceSupabaseClient } from '@/lib/supabase';
 import { dynamicKeyFor, fixWholePlanNames, getVpnStock, isExpired, isWholePlanData, listServers, statusPageUrl, subscriptionLinkFor } from '@/lib/vpn';
-import { VpnStockPanel } from './VpnStockPanel';
+import { COUNTRIES, countryName, flag, hiddenServerIds, listCountryPlans } from '@/lib/vpnCatalog';
+import { CountriesPanel, HideServerButton, UnhideServerButton, type CountryView } from './CountryPlans';
 import {
   addServerAction,
   adminReplaceKeyAction,
@@ -13,6 +14,12 @@ import {
   moveAllAction,
   revokeAction,
   setVpnStockAction,
+  addPlanAction,
+  updatePlanAction,
+  togglePlanAction,
+  copyPlansAction,
+  hideServerAction,
+  unhideServerAction,
   updateServerAction,
 } from './actions';
 import {
@@ -117,7 +124,67 @@ export default async function AdminVpnPage({ searchParams }: PageProps) {
   }
 
   const serverLabel = (s: any) => `${s.name || 'Server'} · ${s.country || '?'}`;
+
+  // Hidden servers are old ones the admin put away. Nothing is deleted.
+  let hiddenIds = new Set<string>();
+  try {
+    hiddenIds = await hiddenServerIds();
+  } catch {
+    hiddenIds = new Set();
+  }
+  const visibleServers = servers.filter((s) => !hiddenIds.has(s.id));
+  const hiddenServers = servers.filter((s) => hiddenIds.has(s.id));
   const activeServers = servers.filter((s) => s.is_active !== false);
+
+  // Countries & plans
+  let catalog: Awaited<ReturnType<typeof listCountryPlans>> = { productId: null, countries: [], unassigned: [] };
+  try {
+    catalog = await listCountryPlans();
+  } catch {
+    /* shown as empty */
+  }
+  const stockByCountry = Object.fromEntries(stockRows.map((r) => [r.country, r]));
+  const workingServers: Record<string, number> = {};
+  const anyServers: Record<string, number> = {};
+  for (const s of servers as any[]) {
+    if (hiddenIds.has(s.id) || !s.country) continue;
+    const c = String(s.country).toUpperCase();
+    if (s.is_active !== false) anyServers[c] = (anyServers[c] ?? 0) + 1;
+    if (s.is_active !== false && s.accepting_new !== false && !s.is_backup && !s.down_alerted_at) {
+      workingServers[c] = (workingServers[c] ?? 0) + 1;
+    }
+  }
+  const planBlocks = Object.fromEntries(catalog.countries.map((c) => [c.code, c]));
+  const countryCodes = Array.from(
+    new Set([...catalog.countries.map((c) => c.code), ...Object.keys(anyServers)]),
+  ).sort((a, b) => {
+    const pa = planBlocks[a]?.plans.length ? 0 : 1;
+    const pb = planBlocks[b]?.plans.length ? 0 : 1;
+    return pa - pb || countryName(a).localeCompare(countryName(b));
+  });
+  const countryViews: CountryView[] = countryCodes.map((code) => ({
+    code,
+    name: countryName(code),
+    flag: flag(code),
+    plans: (planBlocks[code]?.plans ?? []).map((p) => ({
+      variantId: p.variantId,
+      name: p.name,
+      displayName: p.name.replace(new RegExp(`^\\s*${code}\\b\\s*[·\\-–]?\\s*`, 'i'), '') || p.name,
+      price: p.price,
+      isActive: p.isActive,
+      gbPerMonth: p.gbPerMonth,
+      durationDays: p.durationDays,
+    })),
+    serverCount: workingServers[code] ?? 0,
+    manualInStock: stockByCountry[code]?.manualInStock ?? true,
+    inStock: stockByCountry[code]?.inStock ?? false,
+  }));
+  const allCountries = COUNTRIES.map((c) => ({ code: c.code, name: c.name, flag: flag(c.code) }));
+  const serverFormCountries = allCountries.map((c) => ({
+    ...c,
+    plans: (planBlocks[c.code]?.plans ?? []).filter((p) => p.isActive).length,
+    servers: anyServers[c.code] ?? 0,
+  }));
   const serverById: Record<string, any> = Object.fromEntries(servers.map((s) => [s.id, s]));
 
   return (
@@ -138,18 +205,32 @@ export default async function AdminVpnPage({ searchParams }: PageProps) {
         </div>
       )}
 
-      {/* Stock */}
-      <section className="rounded-2xl border border-slate-800 bg-slate-900 p-4">
-        <h2 className="mb-3 text-lg font-semibold text-slate-100">Stock (what customers can buy)</h2>
-        <VpnStockPanel rows={stockRows} action={setVpnStockAction} />
+      {/* Countries & plans */}
+      <section className="space-y-3">
+        <div>
+          <h2 className="text-lg font-semibold text-slate-100">Countries &amp; plans</h2>
+          <p className="text-sm text-slate-400">What customers see and can buy on the Outline VPN page.</p>
+        </div>
+        <CountriesPanel
+          countries={countryViews}
+          allCountries={allCountries}
+          unassignedCount={catalog.unassigned.length}
+          actions={{
+            add: addPlanAction,
+            update: updatePlanAction,
+            toggle: togglePlanAction,
+            copy: copyPlansAction,
+            stock: setVpnStockAction,
+          }}
+        />
       </section>
 
       {/* Servers */}
       <section className="space-y-3">
         <h2 className="text-lg font-semibold text-slate-100">Servers</h2>
-        {servers.length === 0 && <p className="text-sm text-slate-400">No servers yet.</p>}
+        {visibleServers.length === 0 && <p className="text-sm text-slate-400">No servers yet.</p>}
         <div className="grid gap-3 lg:grid-cols-2">
-          {servers.map((s) => {
+          {visibleServers.map((s) => {
             const daysLeft = s.paid_until
               ? Math.ceil((new Date(s.paid_until).getTime() - Date.now()) / DAY_MS)
               : null;
@@ -161,7 +242,9 @@ export default async function AdminVpnPage({ searchParams }: PageProps) {
               >
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <p className="font-semibold text-slate-100">{serverLabel(s)}</p>
+                    <p className="font-semibold text-slate-100">
+                      {flag(s.country)} {serverLabel(s)}
+                    </p>
                     <p className="mt-0.5 break-all text-[11px] text-slate-500">{String(s.api_url).replace(/\/[^/]+$/, '/•••')}</p>
                   </div>
                   <div className="flex flex-col items-end gap-1 text-[11px]">
@@ -203,6 +286,7 @@ export default async function AdminVpnPage({ searchParams }: PageProps) {
                   updateAction={updateServerAction}
                   moveAction={moveAllAction}
                 />
+                <HideServerButton serverId={s.id} customers={customers} action={hideServerAction} />
               </div>
             );
           })}
@@ -214,9 +298,32 @@ export default async function AdminVpnPage({ searchParams }: PageProps) {
             In Outline Manager, open the server → Settings → copy the <b>Management API URL</b>.
           </p>
           <div className="mt-3">
-            <AddServerForm action={addServerAction} />
+            <AddServerForm action={addServerAction} countries={serverFormCountries} />
           </div>
         </details>
+
+        {hiddenServers.length > 0 && (
+          <details className="rounded-2xl border border-slate-800 bg-slate-900/40 p-4">
+            <summary className="cursor-pointer text-sm font-semibold text-slate-400">
+              Hidden servers ({hiddenServers.length})
+            </summary>
+            <div className="mt-3 divide-y divide-slate-800">
+              {hiddenServers.map((s) => (
+                <div key={s.id} className="flex items-center justify-between gap-3 py-2">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm text-slate-300">
+                      {flag(s.country)} {serverLabel(s)}
+                    </p>
+                    <p className="text-[11px] text-slate-500">
+                      {countByServer[s.id] ?? 0} old key{(countByServer[s.id] ?? 0) === 1 ? '' : 's'} on record
+                    </p>
+                  </div>
+                  <UnhideServerButton serverId={s.id} action={unhideServerAction} />
+                </div>
+              ))}
+            </div>
+          </details>
+        )}
       </section>
 
       {/* Manual key */}

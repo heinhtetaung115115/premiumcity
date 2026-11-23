@@ -54,17 +54,40 @@ export { Copy as CopyButton };
 
 // ── Add server ─────────────────────────────────────────
 
-export function AddServerForm({ action }: { action: (fd: FormData) => Promise<Result> }) {
+export function AddServerForm({
+  action,
+  countries,
+}: {
+  action: (fd: FormData) => Promise<Result>;
+  countries: { code: string; name: string; flag: string; plans: number; servers: number }[];
+}) {
   const { busy, res, run } = useAction(action);
+  const [country, setCountry] = useState('');
+  const picked = countries.find((c) => c.code === country);
   return (
     <form action={run} className="space-y-2">
       <div className="grid gap-2 sm:grid-cols-3">
         <input name="name" placeholder="Name e.g. JP-DEC" className={input} required />
-        <input name="country" placeholder="Country code e.g. JP" className={input} required maxLength={2} />
+        <select name="country" value={country} onChange={(e) => setCountry(e.target.value)} className={input} required>
+          <option value="">Country…</option>
+          {countries.map((c) => (
+            <option key={c.code} value={c.code}>
+              {c.flag} {c.name}
+            </option>
+          ))}
+        </select>
         <label className="block">
           <input name="paidUntil" type="date" className={input} title="Paid until" />
         </label>
       </div>
+      {picked && (
+        <p className={`text-[11px] ${picked.plans ? 'text-emerald-300' : 'text-amber-300'}`}>
+          {picked.plans
+            ? `${picked.name} has ${picked.plans} plan${picked.plans > 1 ? 's' : ''} — this server will put ${picked.name} on sale.`
+            : `${picked.name} has no plans yet — add plans in Countries & plans so customers can buy it.`}
+          {picked.servers ? ` (${picked.servers} other ${picked.name} server${picked.servers > 1 ? 's' : ''} already running.)` : ''}
+        </p>
+      )}
       <input
         name="apiUrl"
         placeholder='API URL from Outline Manager, e.g. https://1.2.3.4:12345/AbCdEf'

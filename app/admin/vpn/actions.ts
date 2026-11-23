@@ -16,6 +16,15 @@ import {
   setVpnCountryStock,
   statusPageUrl,
 } from '@/lib/vpn';
+import {
+  addCountryPlan,
+  copyCountryPlans,
+  countryName,
+  hideServer,
+  setPlanActive,
+  unhideServer,
+  updateCountryPlan,
+} from '@/lib/vpnCatalog';
 
 type Result = { ok: boolean; error?: string; message?: string; link?: string; key?: string };
 
@@ -219,6 +228,100 @@ export async function convertOldPlansAction(): Promise<Result> {
     if (r.failed) parts.push(`Failed ${r.failed}: ${r.errors.join(' | ')}`);
     if (r.remaining) parts.push(`${r.remaining} left — press again.`);
     return { ok: r.failed === 0, message: parts.join(' '), error: parts.join(' ') };
+  } catch (e: any) {
+    return { ok: false, error: e?.message ?? 'Failed.' };
+  }
+}
+
+// ── Countries & plans (Outline VPN product) ───────────────
+
+function planFields(formData: FormData) {
+  const gb = Number(formData.get('gbPerMonth') ?? 0);
+  const length = Number(formData.get('length') ?? 1);
+  const unit = String(formData.get('unit') ?? 'months') === 'days' ? 'days' : 'months';
+  const price = Number(String(formData.get('price') ?? '').replace(/[^\d.]/g, ''));
+  const name = String(formData.get('name') ?? '').trim();
+  if (!Number.isFinite(gb) || gb < 0) throw new Error('GB per month must be 0 (unlimited) or more.');
+  if (!Number.isInteger(length) || length < 1) throw new Error(`Enter a whole number of ${unit}.`);
+  if (!Number.isFinite(price) || price <= 0) throw new Error('Enter a price.');
+  const days = unit === 'days' ? length : length * 30;
+  if (days > 730) throw new Error('Maximum is 24 months.');
+  return { gbPerMonth: gb, days, price, name };
+}
+
+function refreshVpnPages() {
+  revalidatePath('/admin/vpn');
+  revalidatePath('/product/outline-vpn');
+  revalidatePath('/');
+}
+
+export async function addPlanAction(formData: FormData): Promise<Result> {
+  await requireAdmin();
+  try {
+    const country = String(formData.get('country') ?? '').trim().toUpperCase();
+    await addCountryPlan({ country, ...planFields(formData) });
+    refreshVpnPages();
+    return { ok: true, message: `Plan added to ${countryName(country)}.` };
+  } catch (e: any) {
+    return { ok: false, error: e?.message ?? 'Failed.' };
+  }
+}
+
+export async function updatePlanAction(formData: FormData): Promise<Result> {
+  await requireAdmin();
+  try {
+    const variantId = String(formData.get('variantId') ?? '');
+    await updateCountryPlan({ variantId, ...planFields(formData) });
+    refreshVpnPages();
+    return { ok: true, message: 'Plan saved. Existing customers keep their current plan.' };
+  } catch (e: any) {
+    return { ok: false, error: e?.message ?? 'Failed.' };
+  }
+}
+
+export async function togglePlanAction(formData: FormData): Promise<Result> {
+  await requireAdmin();
+  try {
+    const variantId = String(formData.get('variantId') ?? '');
+    const active = String(formData.get('active') ?? '') === 'true';
+    await setPlanActive(variantId, active);
+    refreshVpnPages();
+    return { ok: true, message: active ? 'Plan is visible again.' : 'Plan hidden from the product page.' };
+  } catch (e: any) {
+    return { ok: false, error: e?.message ?? 'Failed.' };
+  }
+}
+
+export async function copyPlansAction(formData: FormData): Promise<Result> {
+  await requireAdmin();
+  try {
+    const from = String(formData.get('from') ?? '');
+    const to = String(formData.get('to') ?? '');
+    const n = await copyCountryPlans(from, to);
+    refreshVpnPages();
+    return { ok: true, message: `Copied ${n} plan${n > 1 ? 's' : ''} to ${countryName(to)}. Adjust prices if needed.` };
+  } catch (e: any) {
+    return { ok: false, error: e?.message ?? 'Failed.' };
+  }
+}
+
+export async function hideServerAction(formData: FormData): Promise<Result> {
+  await requireAdmin();
+  try {
+    await hideServer(String(formData.get('serverId') ?? ''));
+    refreshVpnPages();
+    return { ok: true, message: 'Server hidden.' };
+  } catch (e: any) {
+    return { ok: false, error: e?.message ?? 'Failed.' };
+  }
+}
+
+export async function unhideServerAction(formData: FormData): Promise<Result> {
+  await requireAdmin();
+  try {
+    await unhideServer(String(formData.get('serverId') ?? ''));
+    refreshVpnPages();
+    return { ok: true, message: 'Server shown again (still switched off — turn it on if needed).' };
   } catch (e: any) {
     return { ok: false, error: e?.message ?? 'Failed.' };
   }

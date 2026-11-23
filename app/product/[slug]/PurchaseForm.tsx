@@ -22,7 +22,34 @@ const COUNTRY_LABELS: Record<string, string> = {
   SG: 'Singapore',
   JP: 'Japan',
   TH: 'Thailand',
+  US: 'USA',
+  HK: 'Hong Kong',
+  KR: 'South Korea',
+  TW: 'Taiwan',
+  VN: 'Vietnam',
+  MY: 'Malaysia',
+  ID: 'Indonesia',
+  IN: 'India',
+  GB: 'United Kingdom',
+  DE: 'Germany',
+  FR: 'France',
+  NL: 'Netherlands',
+  AU: 'Australia',
+  CA: 'Canada',
+  AE: 'UAE',
 };
+
+/** Plan label without the country code / name (for variants that carry vpn_country). */
+function stripCountry(name: string, code: string): string {
+  const full = (COUNTRY_LABELS[code] || '').toLowerCase();
+  const out = name
+    .split(/\s+/)
+    .filter((t) => t.toUpperCase() !== code && t.toLowerCase() !== full)
+    .join(' ')
+    .replace(/^[·\-–\s]+/, '')
+    .trim();
+  return out || name;
+}
 
 function flagForCountry(code: string | null | undefined) {
   if (!code) return '🌐';
@@ -126,7 +153,11 @@ function PurchaseFormInner({
 
     return product.variants.map((variant: any) => {
       const fullName = String(variant.name ?? '').trim();
-      const { countryCode, planLabel } = parseVpnVariantName(fullName);
+      // Prefer the real country code set in admin; old variants fall back to the name.
+      const realCode = variant.vpnCountry ? String(variant.vpnCountry).toUpperCase() : '';
+      const parsed = parseVpnVariantName(fullName);
+      const countryCode = realCode || parsed.countryCode;
+      const planLabel = realCode ? stripCountry(fullName, realCode) : parsed.planLabel;
 
       return {
         id: String(variant.id),

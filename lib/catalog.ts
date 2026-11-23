@@ -32,6 +32,7 @@ type VariantRow = {
   is_active: boolean;
   position: number | null;
   created_at?: string | null;
+  vpn_country?: string | null;
   // Filled only on product page: how many unused inventory_items exist for this variant
   availableInventoryCount?: number;
 };
@@ -50,6 +51,7 @@ function mapVariant(row: VariantRow) {
     isDefault: row.is_default,
     isActive: row.is_active,
     position: row.position ?? 0,
+    vpnCountry: row.vpn_country ? String(row.vpn_country).toUpperCase() : null,
     // expose for UI (checkout) – 0 if undefined
     availableInventoryCount: row.availableInventoryCount ?? 0,
   };
@@ -511,7 +513,8 @@ export async function getProductBySlug(slug: string) {
       is_default,
       is_active,
       position,
-      created_at
+      created_at,
+      vpn_country
     `
     )
     .eq('product_id', productRow.id);

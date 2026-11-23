@@ -454,7 +454,7 @@ export function VpnStatusClient({ view }: { view: VpnStatusView }) {
           <div className="space-y-3">
             <KeyField value={view.subscriptionLink} />
             <a
-              href={`hiddify://import/${view.subscriptionLink}#PremiumCity`}
+              href={`hiddify://import/${view.subscriptionLink}`}
               className="flex items-center justify-center gap-2 rounded-2xl bg-indigo-500 py-3 text-sm font-bold text-white transition hover:bg-indigo-400"
             >
               <ExternalLink className="h-4 w-4" /> Open in Hiddify

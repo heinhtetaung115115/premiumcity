@@ -161,8 +161,9 @@ export async function keyLabelForSub(sub: { source?: string | null; customer_not
 }
 
 /** Subscription link for Hiddify / V2Box / v2rayNG etc. (base64 list of ss:// keys). */
-export function subscriptionLinkFor(code: string): string {
-  return `${siteUrl()}/api/vpn/sub/${code}`;
+export function subscriptionLinkFor(code: string, label?: string | null): string {
+  // The #name is never sent to our server; Hiddify, V2Box, v2rayNG, Streisand… use it as the profile name.
+  return `${siteUrl()}/api/vpn/sub/${code}${label ? `#${encodeURIComponent(label)}` : ''}`;
 }
 
 export function newCode(): string {
@@ -741,6 +742,7 @@ export async function getStatusView(code: string): Promise<VpnStatusView | null>
 
   const pEnd = periodEnd(sub);
   const expires = new Date(sub.expires_at);
+  const label = await keyLabelForSub(sub);
   return {
     code: sub.code,
     active,
@@ -753,8 +755,8 @@ export async function getStatusView(code: string): Promise<VpnStatusView | null>
     dataLimitBytes: num(sub.data_limit_bytes),
     usedBytes: periodUsedBytes(sub, key),
     periodResetsAt: pEnd.getTime() < expires.getTime() - DAY_MS ? pEnd.toISOString() : null,
-    dynamicKey: dynamicKeyFor(sub.code, await keyLabelForSub(sub)),
-    subscriptionLink: subscriptionLinkFor(sub.code),
+    dynamicKey: dynamicKeyFor(sub.code, label),
+    subscriptionLink: subscriptionLinkFor(sub.code, label),
     ssUri: key?.ss_uri ?? null,
     replacementsLeft: active ? await replacementsLeft(sub.id) : 0,
     maintenance: isServerInMaintenance(server),

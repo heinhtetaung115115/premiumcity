@@ -407,7 +407,7 @@ export default async function AdminVpnPage({ searchParams }: PageProps) {
                 <div className="mt-2 flex flex-wrap gap-2">
                   <CopyButton value={statusPageUrl(s.code)} label="Copy link" />
                   <CopyButton value={dynamicKeyFor(s.code, keyLabel(s, userById[s.user_id]))} label="Copy key" />
-                  <CopyButton value={subscriptionLinkFor(s.code)} label="Copy Hiddify/V2Box link" />
+                  <CopyButton value={subscriptionLinkFor(s.code, keyLabel(s, userById[s.user_id]))} label="Copy Hiddify/V2Box link" />
                   <a href={`/vpn/${s.code}`} target="_blank" className="rounded border border-slate-700 px-2 py-0.5 text-[11px] text-slate-300 hover:border-emerald-400">
                     Open page
                   </a>

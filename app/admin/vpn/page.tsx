@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { requireAdmin } from '@/lib/session';
 import { getServiceSupabaseClient } from '@/lib/supabase';
-import { dynamicKeyFor, fixWholePlanNames, getVpnStock, isExpired, isWholePlanData, listServers, statusPageUrl, subscriptionLinkFor } from '@/lib/vpn';
+import { keyLabel, nameFromNote, dynamicKeyFor, fixWholePlanNames, getVpnStock, isExpired, isWholePlanData, listServers, statusPageUrl, subscriptionLinkFor } from '@/lib/vpn';
 import { COUNTRIES, countryName, flag, hiddenServerIds, listCountryPlans } from '@/lib/vpnCatalog';
 import { CountriesPanel, HideServerButton, UnhideServerButton, type CountryView } from './CountryPlans';
 import {
@@ -13,6 +13,7 @@ import {
   convertOldPlansAction,
   moveAllAction,
   revokeAction,
+  renameKeyAction,
   setVpnStockAction,
   addPlanAction,
   updatePlanAction,
@@ -111,9 +112,13 @@ export default async function AdminVpnPage({ searchParams }: PageProps) {
   // Emails for website customers
   const userIds = Array.from(new Set(subs.map((s) => s.user_id).filter(Boolean)));
   const emailById: Record<string, string> = {};
+  const userById: Record<string, any> = {};
   if (userIds.length) {
-    const { data: users } = await supabase.from('users').select('id,email').in('id', userIds);
-    for (const u of (users ?? []) as any[]) emailById[u.id] = u.email;
+    const { data: users } = await supabase.from('users').select('id,email,name').in('id', userIds);
+    for (const u of (users ?? []) as any[]) {
+      emailById[u.id] = u.email;
+      userById[u.id] = u;
+    }
   }
 
   let stockRows: Awaited<ReturnType<typeof getVpnStock>>[string][] = [];
@@ -401,7 +406,7 @@ export default async function AdminVpnPage({ searchParams }: PageProps) {
                 </div>
                 <div className="mt-2 flex flex-wrap gap-2">
                   <CopyButton value={statusPageUrl(s.code)} label="Copy link" />
-                  <CopyButton value={dynamicKeyFor(s.code)} label="Copy key" />
+                  <CopyButton value={dynamicKeyFor(s.code, keyLabel(s, userById[s.user_id]))} label="Copy key" />
                   <CopyButton value={subscriptionLinkFor(s.code)} label="Copy Hiddify/V2Box link" />
                   <a href={`/vpn/${s.code}`} target="_blank" className="rounded border border-slate-700 px-2 py-0.5 text-[11px] text-slate-300 hover:border-emerald-400">
                     Open page
@@ -416,6 +421,8 @@ export default async function AdminVpnPage({ searchParams }: PageProps) {
                   extendAction={extendAction}
                   setExpiryAction={setExpiryDateAction}
                   revokeAction={revokeAction}
+                  renameAction={s.source === 'manual' ? renameKeyAction : undefined}
+                  customerName={s.source === 'manual' ? nameFromNote(s.customer_note) : null}
                 />
               </div>
             );

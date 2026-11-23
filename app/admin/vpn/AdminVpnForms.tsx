@@ -248,7 +248,16 @@ export function CreateManualKeyForm({
 
   return (
     <form action={run} className="space-y-2">
-      <input name="note" placeholder="Customer (e.g. Ko Aung · Viber 09xxxx)" className={input} required />
+      <div className="grid gap-2 sm:grid-cols-2">
+        <label className="block">
+          <span className="text-[10px] uppercase tracking-wide text-slate-500">Customer name (shown in Outline / Hiddify)</span>
+          <input name="customerName" placeholder="e.g. Ko Aung" maxLength={32} className={input} required />
+        </label>
+        <label className="block">
+          <span className="text-[10px] uppercase tracking-wide text-slate-500">Contact (optional, only you see it)</span>
+          <input name="note" placeholder="e.g. Viber 09xxxxxxx" className={input} />
+        </label>
+      </div>
       <div className="grid gap-2 sm:grid-cols-4">
         <label className="block">
           <span className="text-[10px] uppercase tracking-wide text-slate-500">Total data (GB, 0 = unlimited)</span>
@@ -390,7 +399,11 @@ export function SubscriptionActions({
   extendAction,
   setExpiryAction,
   revokeAction,
+  renameAction,
+  customerName,
 }: {
+  renameAction?: (fd: FormData) => Promise<Result>;
+  customerName?: string | null;
   subscriptionId: string;
   active: boolean;
   expiresAt: string;
@@ -404,6 +417,7 @@ export function SubscriptionActions({
   const ext = useAction(extendAction);
   const setDate = useAction(setExpiryAction);
   const rev = useAction(revokeAction);
+  const ren = useAction(renameAction ?? (async () => ({ ok: false, error: 'Not available' }) as Result));
   const [sureRevoke, setSureRevoke] = useState(false);
   const chip =
     'rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1 text-[11px] font-semibold text-slate-200 hover:border-emerald-400 disabled:opacity-50';
@@ -427,6 +441,29 @@ export function SubscriptionActions({
               {rep.busy ? '…' : 'New key'}
             </button>
           </form>
+        )}
+
+        {renameAction && (
+          <details>
+            <summary className="cursor-pointer list-none rounded border border-slate-700 px-2 py-1 text-[11px] font-semibold text-slate-300 hover:border-emerald-400">
+              ✏️ Name ▾
+            </summary>
+            <form action={ren.run} className="mt-2 flex w-[min(340px,85vw)] flex-wrap items-center gap-2 rounded-xl border border-slate-700 bg-slate-950 p-3">
+              <input type="hidden" name="subscriptionId" value={subscriptionId} />
+              <input
+                name="customerName"
+                defaultValue={customerName ?? ''}
+                placeholder="Customer name"
+                maxLength={32}
+                className="min-w-0 flex-1 rounded-lg border border-slate-700 bg-slate-900 px-2 py-1.5 text-xs text-slate-100"
+                required
+              />
+              <button disabled={ren.busy} className="rounded-lg bg-emerald-500 px-3 py-1.5 text-[11px] font-bold text-slate-950">
+                {ren.busy ? '…' : 'Save'}
+              </button>
+              <ResultLine res={ren.res} />
+            </form>
+          </details>
         )}
 
         <details className="group">

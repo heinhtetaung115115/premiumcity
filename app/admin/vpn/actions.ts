@@ -15,6 +15,7 @@ import {
   setSubscriptionExpiry,
   setVpnCountryStock,
   statusPageUrl,
+  keyLabel,
 } from '@/lib/vpn';
 import {
   addCountryPlan,
@@ -99,9 +100,32 @@ export async function moveAllAction(formData: FormData): Promise<Result> {
   }
 }
 
+/** Change the customer name on a Viber/Telegram key (the name shown in Outline / Hiddify). */
+export async function renameKeyAction(formData: FormData): Promise<Result> {
+  await requireAdmin();
+  const id = String(formData.get('subscriptionId') ?? '').trim();
+  const name = String(formData.get('customerName') ?? '').replace(/[·|#]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 32);
+  if (!id || !name) return { ok: false, error: 'Enter a name.' };
+  if (/\d{5,}/.test(name)) return { ok: false, error: 'Use a name, not a phone number.' };
+  const supabase = getServiceSupabaseClient();
+  const { data: sub } = await supabase.from('vpn_subscriptions').select('id,source,customer_note').eq('id', id).maybeSingle();
+  if (!sub) return { ok: false, error: 'Key not found.' };
+  if ((sub as any).source !== 'manual') return { ok: false, error: 'Website keys use the customer account name.' };
+  const parts = String((sub as any).customer_note || '').split(/\s*[·|]\s*/).filter(Boolean);
+  // Keep the old text as the contact part if it wasn't a name (e.g. "Viber 09xxx").
+  const rest = parts.length > 1 || /\d{5,}/.test(parts[0] || '') ? parts.slice(/\d{5,}/.test(parts[0] || '') ? 0 : 1) : [];
+  const note = [name, ...rest].join(' · ');
+  const { error } = await supabase.from('vpn_subscriptions').update({ customer_note: note }).eq('id', id);
+  if (error) return { ok: false, error: error.message };
+  revalidatePath('/admin/vpn');
+  return { ok: true, message: `Name set to ${name}. Hiddify updates by itself; Outline shows it when the key is added again.` };
+}
+
 export async function createManualKeyAction(formData: FormData): Promise<Result> {
   await requireAdmin();
-  const note = String(formData.get('note') ?? '').trim();
+  const customerName = String(formData.get('customerName') ?? '').replace(/[·|#]/g, ' ').replace(/\s+/g, ' ').trim();
+  const contact = String(formData.get('note') ?? '').trim();
+  const note = contact ? `${customerName} · ${contact}` : customerName;
   const country = String(formData.get('country') ?? '').trim().toUpperCase() || null;
   const serverId = String(formData.get('serverId') ?? '').trim() || null;
   const dataGb = Number(formData.get('dataGb') ?? 0);
@@ -109,7 +133,8 @@ export async function createManualKeyAction(formData: FormData): Promise<Result>
   const unit = String(formData.get('unit') ?? 'months') === 'days' ? 'days' : 'months';
   const planName = String(formData.get('planName') ?? '').trim();
 
-  if (!note) return { ok: false, error: 'Add a customer note (name / Viber / Telegram).' };
+  if (!customerName) return { ok: false, error: 'Enter the customer name — it is the key name in Outline / Hiddify.' };
+  if (/\d{5,}/.test(customerName)) return { ok: false, error: 'Put the phone number in Contact, not in Customer name.' };
   if (!Number.isFinite(length) || length < 1 || !Number.isInteger(length)) {
     return { ok: false, error: `Enter a whole number of ${unit}.` };
   }
@@ -131,7 +156,7 @@ export async function createManualKeyAction(formData: FormData): Promise<Result>
       wholePlanData: true, // e.g. 600GB for the whole 3 months, no monthly reset
     });
     revalidatePath('/admin/vpn');
-    return { ok: true, link: statusPageUrl(sub.code), key: dynamicKeyFor(sub.code) };
+    return { ok: true, link: statusPageUrl(sub.code), key: dynamicKeyFor(sub.code, keyLabel(sub, null)) };
   } catch (e: any) {
     return { ok: false, error: e?.message ?? 'Could not create key.' };
   }

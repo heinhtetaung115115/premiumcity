@@ -107,10 +107,57 @@ export function statusPageUrl(code: string): string {
   return `${siteUrl()}/vpn/${code}`;
 }
 
-/** The permanent key customers add to Outline. */
-export function dynamicKeyFor(code: string): string {
+/** The permanent key customers add to Outline. The part after # is the name Outline shows. */
+export function dynamicKeyFor(code: string, label: string = 'PremiumCity'): string {
   const host = siteUrl().replace(/^https?:\/\//, '');
-  return `ssconf://${host}/api/vpn/conf/${code}#PremiumCity`;
+  return `ssconf://${host}/api/vpn/conf/${code}#${encodeURIComponent(label || 'PremiumCity')}`;
+}
+
+/** Customer name from a Viber/Telegram key note ("Ko Aung · Viber 09xxx" → "Ko Aung"). */
+export function nameFromNote(note: string | null | undefined): string | null {
+  const first = String(note || '').split(/\s*[·|]\s*/)[0]?.trim() || '';
+  if (!first || /\d{5,}/.test(first)) return null; // a phone number is not a name
+  return first;
+}
+
+function cleanLabel(v: string | null | undefined): string | null {
+  const t = String(v || '').replace(/[\r\n#]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 32);
+  return t || null;
+}
+
+/**
+ * Name shown in Outline / Hiddify for a key:
+ * website → the customer's account name (or email name), Viber/Telegram → customer name.
+ */
+export function keyLabel(
+  sub: { source?: string | null; customer_note?: string | null },
+  user?: { name?: string | null; email?: string | null } | null
+): string {
+  if (sub.source === 'manual') return cleanLabel(nameFromNote(sub.customer_note)) || 'PremiumCity';
+  return cleanLabel(user?.name) || cleanLabel(String(user?.email || '').split('@')[0]) || cleanLabel(nameFromNote(sub.customer_note)) || 'PremiumCity';
+}
+
+/** Look up account names for website keys, by user id. Never throws. */
+export async function usersForLabels(userIds: (string | null | undefined)[]): Promise<Record<string, { name?: string | null; email?: string | null }>> {
+  const ids = Array.from(new Set(userIds.filter(Boolean))) as string[];
+  const out: Record<string, { name?: string | null; email?: string | null }> = {};
+  if (!ids.length) return out;
+  try {
+    const supabase = getServiceSupabaseClient();
+    for (let i = 0; i < ids.length; i += 200) {
+      const { data } = await supabase.from('users').select('id,name,email').in('id', ids.slice(i, i + 200));
+      for (const u of (data ?? []) as any[]) out[u.id] = { name: u.name, email: u.email };
+    }
+  } catch {
+    /* fall back to PremiumCity */
+  }
+  return out;
+}
+
+export async function keyLabelForSub(sub: { source?: string | null; customer_note?: string | null; user_id?: string | null }): Promise<string> {
+  if (sub.source === 'manual' || !sub.user_id) return keyLabel(sub, null);
+  const users = await usersForLabels([sub.user_id]);
+  return keyLabel(sub, users[sub.user_id]);
 }
 
 /** Subscription link for Hiddify / V2Box / v2rayNG etc. (base64 list of ss:// keys). */
@@ -706,7 +753,7 @@ export async function getStatusView(code: string): Promise<VpnStatusView | null>
     dataLimitBytes: num(sub.data_limit_bytes),
     usedBytes: periodUsedBytes(sub, key),
     periodResetsAt: pEnd.getTime() < expires.getTime() - DAY_MS ? pEnd.toISOString() : null,
-    dynamicKey: dynamicKeyFor(sub.code),
+    dynamicKey: dynamicKeyFor(sub.code, await keyLabelForSub(sub)),
     subscriptionLink: subscriptionLinkFor(sub.code),
     ssUri: key?.ss_uri ?? null,
     replacementsLeft: active ? await replacementsLeft(sub.id) : 0,
@@ -739,18 +786,21 @@ export async function getSubscriptionFeed(code: string): Promise<{
   totalBytes: number;
   expireUnix: number;
   statusUrl: string;
+  label: string;
 } | null> {
   const sub = await getSubscriptionByCode(code);
   if (!sub) return null;
   const active = !isExpired(sub);
   const key = active ? await getCurrentKey(sub.id) : null;
+  const label = await keyLabelForSub(sub);
   const ssUris: string[] = [];
   if (key?.ss_uri) {
     const country = (sub.country || '').toUpperCase();
-    const name = `PremiumCity${country ? ` ${country}` : ''}`;
+    const name = `${label}${country ? ` ${country}` : ''}`;
     ssUris.push(`${key.ss_uri.split('#')[0]}#${encodeURIComponent(name)}`);
   }
   return {
+    label,
     found: true,
     active,
     ssUris,
@@ -1140,10 +1190,11 @@ export async function attachVpnStatus(orders: { items: any[] }[]): Promise<void>
     for (let i = 0; i < ids.length; i += 100) {
       const { data } = await supabase
         .from('vpn_subscriptions')
-        .select('id,code,expires_at,data_limit_bytes,period_used_prior_bytes,status')
+        .select('id,code,expires_at,data_limit_bytes,period_used_prior_bytes,status,source,customer_note,user_id')
         .in('id', ids.slice(i, i + 100));
       for (const s of (data ?? []) as any[]) subById[s.id] = s;
     }
+    const labelUsers = await usersForLabels(Object.values(subById).map((s: any) => s.user_id));
 
     for (const o of orders) {
       for (const it of o.items ?? []) {
@@ -1155,7 +1206,7 @@ export async function attachVpnStatus(orders: { items: any[] }[]): Promise<void>
           k.dataLimitBytes = num(sub.data_limit_bytes);
           k.usedBytes = num(sub.period_used_prior_bytes) + num(k.usedBytes);
           k.statusUrl = statusPageUrl(sub.code);
-          k.dynamicKey = active ? dynamicKeyFor(sub.code) : null;
+          k.dynamicKey = active ? dynamicKeyFor(sub.code, keyLabel(sub, labelUsers[sub.user_id])) : null;
         }
         const first = (it.vpnKeys ?? [])[0];
         if (first?.statusUrl) {

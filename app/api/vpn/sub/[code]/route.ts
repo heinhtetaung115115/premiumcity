@@ -19,8 +19,8 @@ async function build(code: string, withBody: boolean) {
   const headers: Record<string, string> = {
     'Content-Type': 'text/plain; charset=utf-8',
     'Cache-Control': 'no-store',
-    'profile-title': `base64:${b64('PremiumCity VPN')}`,
-    'content-disposition': 'attachment; filename="PremiumCity VPN"',
+    'profile-title': `base64:${b64(feed.label)}`,
+    'content-disposition': `attachment; filename="PremiumCity"; filename*=UTF-8''${encodeURIComponent(feed.label)}`,
     'profile-update-interval': '1', // hours
     'subscription-userinfo': `upload=0; download=${feed.usedBytes}; total=${feed.totalBytes}; expire=${feed.expireUnix}`,
     'profile-web-page-url': feed.statusUrl,

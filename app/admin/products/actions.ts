@@ -1,5 +1,6 @@
 'use server';
 
+import { looksLikeActivationCode } from '@/lib/deliveryTypes';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { getServiceSupabaseClient } from '@/lib/supabase';
@@ -184,24 +185,64 @@ export async function addInventoryAction(formData: FormData) {
       if (bulk) {
         const rows = bulk.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
         const maybeHeader = rows[0]?.toLowerCase().replace(/\s+/g, '');
-        const startIndex = maybeHeader === 'email,password,note' ? 1 : 0;
+        const startIndex = /^email,password(,(note|code|activationcode))*$/.test(maybeHeader ?? '') ? 1 : 0;
         const inserts: any[] = [];
         for (let i = startIndex; i < rows.length; i++) {
-          const parts = rows[i].split(',').map((p) => p.trim());
+          // email,password[,activation code][,note] — also accepts email:password:code
+          const line = rows[i];
+          const parts = (line.includes(',') ? line.split(',') : line.split(':')).map((p) => p.trim());
           if (!parts[0] || !parts[1]) continue;
-          const [email, password, lineNote] = parts;
+          const [email, password, ...rest] = parts;
+          let activationCode = '';
+          if (rest.length && looksLikeActivationCode(rest[0])) activationCode = rest.shift()!;
           // Per-line note wins; otherwise fall back to the shared note box.
-          const note = lineNote || sharedNote;
+          const note = rest.join(', ').trim() || sharedNote;
           inserts.push({
             product_id: productId,
             variant_id: variantId || null,
-            payload: { type: 'email_password', email, password, ...(note ? { note } : {}) },
+            payload: {
+              type: 'email_password',
+              email,
+              password,
+              ...(activationCode ? { activationCode } : {}),
+              ...(note ? { note } : {}),
+            },
           });
         }
         if (inserts.length === 0) {
-          return { success: false, error: 'No valid rows found (need email,password[,note])' };
+          return { success: false, error: 'No valid rows found (need email,password[,activation code][,note])' };
         }
-        const { error } = await insertInventoryChunked(supabase, inserts);
+        // Same email already in unsold stock for this product → update it
+        // (e.g. adding activation codes to accounts already uploaded).
+        const { data: unsold } = await supabase
+          .from('inventory_items')
+          .select('id,payload')
+          .eq('product_id', productId)
+          .is('order_item_id', null)
+          .limit(5000);
+        const unsoldByEmail = new Map<string, any>();
+        for (const r of (unsold ?? []) as any[]) {
+          const em = String(r.payload?.email ?? '').trim().toLowerCase();
+          if (em && !unsoldByEmail.has(em)) unsoldByEmail.set(em, r);
+        }
+        const fresh: any[] = [];
+        for (const ins of inserts) {
+          const existing = unsoldByEmail.get(String(ins.payload.email).toLowerCase());
+          if (!existing) {
+            fresh.push(ins);
+            continue;
+          }
+          const { error: upErr } = await supabase
+            .from('inventory_items')
+            .update({ payload: { ...(existing.payload ?? {}), ...ins.payload } })
+            .eq('id', existing.id);
+          if (upErr) return { success: false, error: upErr.message };
+        }
+        if (fresh.length === 0) {
+          revalidatePath('/admin/products');
+          redirect('/admin/products?m=inventory_added_bulk');
+        }
+        const { error } = await insertInventoryChunked(supabase, fresh);
         if (error) return { success: false, error };
         revalidatePath('/admin/products');
         redirect('/admin/products?m=inventory_added_bulk');
@@ -211,13 +252,20 @@ export async function addInventoryAction(formData: FormData) {
       const email = String(formData.get('email') ?? '').trim();
       const password = String(formData.get('password') ?? '').trim();
       const note = String(formData.get('note') ?? '').trim();
+      const activationCode = String(formData.get('activationCode') ?? '').trim();
       if (!email || !password) {
         return { success: false, error: 'Email and password are required.' };
       }
       const { error } = await supabase.from('inventory_items').insert({
         product_id: productId,
         variant_id: variantId || null,
-        payload: { type: 'email_password', email, password, ...(note ? { note } : {}) },
+        payload: {
+          type: 'email_password',
+          email,
+          password,
+          ...(activationCode ? { activationCode } : {}),
+          ...(note ? { note } : {}),
+        },
       });
       if (error) return { success: false, error: error.message };
       revalidatePath('/admin/products');

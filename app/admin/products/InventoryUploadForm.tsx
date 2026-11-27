@@ -128,6 +128,7 @@ export function InventoryUploadForm({
         <div className="space-y-2">
           <input name="email" type="text" placeholder="Email" className={inputCls} />
           <input name="password" type="text" placeholder="Password" className={inputCls} />
+          <input name="activationCode" type="text" placeholder="Activation code (optional, e.g. ExpressVPN)" className={inputCls} />
           <input name="note" type="text" placeholder="Note (optional)" className={inputCls} />
         </div>
       )}
@@ -137,11 +138,12 @@ export function InventoryUploadForm({
           <textarea
             name="bulk"
             rows={5}
-            placeholder={'One per line:\nemail,password\nemail,password,note'}
+            placeholder={'One per line:\nemail,password\nemail,password,ACTIVATIONCODE\nemail,password,ACTIVATIONCODE,note'}
             className={`${inputCls} font-mono`}
           />
           <p className="text-[10px] text-slate-500">
-            Format: email,password[,note] — one account per line.
+            Format: email,password[,activation code][,note] — one account per line. The activation code is spotted
+            automatically (one long word of letters/digits).
           </p>
           <div>
             <label className="mb-1 block text-[11px] uppercase tracking-wide text-slate-500">

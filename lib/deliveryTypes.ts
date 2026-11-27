@@ -8,6 +8,11 @@ export const DELIVERY_TYPE_OPTIONS: { value: DeliveryType; label: string }[] = [
   { value: 'NETFLIX_PANEL', label: 'Netflix (supplier link)' },
 ];
 
+/** ExpressVPN-style activation codes: one long run of letters/digits, no spaces. */
+export function looksLikeActivationCode(v: string | null | undefined): boolean {
+  return /^[A-Za-z0-9]{12,40}$/.test(String(v ?? '').trim());
+}
+
 export type CredentialRow = { label: string; value: string; copyable: boolean };
 
 /**
@@ -62,6 +67,9 @@ export function credentialToRows(payload: Record<string, unknown> | null | undef
   }
 
   if (type === 'email_password') {
+    if ((payload as any).activationCode) {
+      rows.push({ label: 'Activation code', value: String((payload as any).activationCode), copyable: true });
+    }
     if ((payload as any).email) rows.push({ label: 'Email', value: String((payload as any).email), copyable: true });
     if ((payload as any).password) rows.push({ label: 'Password', value: String((payload as any).password), copyable: true });
     if ((payload as any).note) rows.push({ label: 'Note', value: String((payload as any).note), copyable: false });
@@ -71,7 +79,7 @@ export function credentialToRows(payload: Record<string, unknown> | null | undef
   // Legacy/unknown shape: render every field generically, skipping the
   // internal "type" marker.
   for (const [key, value] of Object.entries(payload)) {
-    if (key === 'type' || value == null || value === '') continue;
+    if (key === 'type' || key === 'history' || value == null || value === '' || typeof value === 'object') continue;
     rows.push({
       label: key.charAt(0).toUpperCase() + key.slice(1),
       value: String(value),

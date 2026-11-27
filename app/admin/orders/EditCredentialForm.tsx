@@ -11,11 +11,13 @@ export function EditCredentialForm({
   inventoryItemId,
   email,
   password,
+  activationCode = '',
   note,
 }: {
   inventoryItemId: string;
   email: string;
   password: string;
+  activationCode?: string;
   note: string;
 }) {
   const [open, setOpen] = useState(false);
@@ -73,6 +75,11 @@ export function EditCredentialForm({
               <input name="password" defaultValue={password} className={input} autoComplete="off" />
             </label>
           </div>
+
+          <label className="block">
+            <span className="text-[10px] uppercase tracking-wide text-slate-500">Activation code (optional)</span>
+            <input name="activationCode" defaultValue={activationCode} className={input} autoComplete="off" />
+          </label>
 
           <label className="block">
             <span className="text-[10px] uppercase tracking-wide text-slate-500">

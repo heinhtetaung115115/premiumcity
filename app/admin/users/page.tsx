@@ -560,6 +560,7 @@ export default async function AdminUsersPage({ searchParams }: PageProps) {
                                               inventoryItemId={credId!}
                                               email={String(cred.email ?? '')}
                                               password={String(cred.password ?? '')}
+                                              activationCode={String(cred.activationCode ?? '')}
                                               note={String(cred.note ?? '')}
                                             />
                                           )}

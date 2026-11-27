@@ -38,6 +38,7 @@ export async function fulfillManualItemAction(formData: FormData) {
 
   const email = String(formData.get('email') ?? '').trim();
   const password = String(formData.get('password') ?? '').trim();
+  const activationCode = String(formData.get('activationCode') ?? '').trim();
   const note = String(formData.get('note') ?? '').trim();
   const key = String(formData.get('key') ?? '').trim();
   const inviteLink = String(formData.get('inviteLink') ?? '').trim();
@@ -79,6 +80,7 @@ export async function fulfillManualItemAction(formData: FormData) {
       payload = { type: 'email_password' };
       if (email) payload.email = email;
       if (password) payload.password = password;
+      if (activationCode) payload.activationCode = activationCode;
       if (note) payload.note = note;
       break;
   }
@@ -386,6 +388,7 @@ export async function updateDeliveredCredentialAction(
   const inventoryItemId = String(formData.get('inventoryItemId') ?? '').trim();
   const email = String(formData.get('email') ?? '').trim();
   const password = String(formData.get('password') ?? '').trim();
+  const activationCode = String(formData.get('activationCode') ?? '').trim();
   const note = String(formData.get('note') ?? '').trim();
   const notify = formData.get('notify') === 'on';
 
@@ -415,7 +418,12 @@ export async function updateDeliveredCredentialAction(
     return { ok: false, error: 'Only email/password accounts can be edited here.' };
   }
 
-  if (email === (old.email ?? '') && password === (old.password ?? '') && note === (old.note ?? '')) {
+  if (
+    email === (old.email ?? '') &&
+    password === (old.password ?? '') &&
+    activationCode === (old.activationCode ?? '') &&
+    note === (old.note ?? '')
+  ) {
     return { ok: false, error: 'Nothing changed.' };
   }
 
@@ -428,6 +436,7 @@ export async function updateDeliveredCredentialAction(
     type: 'email_password', // also upgrades legacy untyped rows
     ...(email ? { email } : {}),
     ...(password ? { password } : {}),
+    ...(activationCode ? { activationCode } : {}),
     ...(note ? { note } : {}),
     history,
   };

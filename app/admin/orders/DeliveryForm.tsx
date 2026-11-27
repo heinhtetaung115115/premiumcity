@@ -45,6 +45,10 @@ export function DeliveryForm({
               <label className="text-[11px] uppercase text-slate-500">Password</label>
               <Input name="password" placeholder="password" className="h-8 text-xs" />
             </div>
+            <div className="space-y-1 md:col-span-2">
+              <label className="text-[11px] uppercase text-slate-500">Activation code (optional)</label>
+              <Input name="activationCode" placeholder="e.g. ExpressVPN activation code" className="h-8 text-xs" />
+            </div>
           </>
         )}
 

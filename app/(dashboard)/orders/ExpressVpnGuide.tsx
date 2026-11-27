@@ -1,0 +1,87 @@
+'use client';
+
+import { useState } from 'react';
+
+/** Shown under ExpressVPN deliveries: how to sign in without an OTP code. */
+export function ExpressVpnGuide({ hasCode }: { hasCode: boolean }) {
+  const [zoom, setZoom] = useState<string | null>(null);
+
+  const ways = [
+    {
+      title: hasCode ? 'Activation code နဲ့ ဝင်နည်း (အကောင်းဆုံး)' : 'Activation code နဲ့ ဝင်နည်း',
+      img: '/guides/expressvpn-activation-code.jpg',
+      alt: 'ExpressVPN start screen with "Sign in with activation code" highlighted',
+      steps: [
+        'App Store / Play Store မှာ ExpressVPN ကို နောက်ဆုံး version ထိ Update လုပ်ပါ။',
+        'App ဖွင့်ပြီး အောက်ဆုံးက "Sign in with activation code" ကို နှိပ်ပါ။',
+        hasCode
+          ? 'အပေါ်က Activation code ကို Copy ကူးပြီး ထည့်ပါ။ OTP code မလိုပါ။'
+          : 'Activation code လိုရင် Order ID ကို Copy ကူးပြီး Admin ကို ဆက်သွယ်ပါ။',
+      ],
+      en: 'Update the app, tap "Sign in with activation code" and paste the code. No OTP needed.',
+    },
+    {
+      title: '"Sign in with activation code" မပါတဲ့ ဖုန်း',
+      img: '/guides/expressvpn-logo-login.jpg',
+      alt: 'ExpressVPN "Welcome Back" screen with the logo at the top-left highlighted',
+      steps: [
+        '"Welcome Back!" စာမျက်နှာ ရောက်ရင် ဘယ်ဘက်ထိပ်က ExpressVPN logo လေးကို နှိပ်ပါ။',
+        'ပေါ်လာတဲ့နေရာမှာ အပေါ်က Email နဲ့ Password ကို ထည့်ပြီး ဝင်ပါ။',
+      ],
+      en: 'On the "Welcome Back!" screen, tap the ExpressVPN logo at the top-left, then sign in with the email and password above.',
+    },
+  ];
+
+  return (
+    <details open className="mt-3 rounded-2xl border border-white/10 bg-slate-900/60 p-4 [&_summary::-webkit-details-marker]:hidden">
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-2">
+        <span className="text-sm font-semibold text-slate-100">ExpressVPN Login ဝင်နည်း</span>
+        <span className="text-[11px] text-slate-400">How to sign in</span>
+      </summary>
+
+      <div className="mt-3 grid gap-4 sm:grid-cols-2">
+        {ways.map((w, i) => (
+          <div key={w.img} className="flex gap-3">
+            <button
+              type="button"
+              onClick={() => setZoom(w.img)}
+              className="shrink-0 overflow-hidden rounded-xl border border-white/10"
+              aria-label="Enlarge picture"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={w.img} alt={w.alt} className="h-40 w-[74px] object-cover" loading="lazy" />
+            </button>
+            <div className="min-w-0">
+              <p className="text-[13px] font-semibold text-emerald-300">
+                {i + 1}. {w.title}
+              </p>
+              <ul className="mt-1.5 space-y-1 text-[12px] leading-relaxed text-slate-300">
+                {w.steps.map((s) => (
+                  <li key={s}>• {s}</li>
+                ))}
+              </ul>
+              <p className="mt-1.5 text-[11px] leading-relaxed text-slate-500">{w.en}</p>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <p className="mt-3 rounded-xl bg-amber-500/10 px-3 py-2 text-[11px] leading-relaxed text-amber-200">
+        OTP code တောင်းနေရင် ဘာမှ မနှိပ်ပါနဲ့ — Order ID ကို Copy ကူးပြီး Admin ကို ဆက်သွယ်ပါ။ If it asks for an OTP code, contact
+        us with your Order ID.
+      </p>
+
+      {zoom && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          onClick={() => setZoom(null)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4"
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={zoom} alt="" className="max-h-[90vh] w-auto max-w-full rounded-2xl" />
+        </div>
+      )}
+    </details>
+  );
+}

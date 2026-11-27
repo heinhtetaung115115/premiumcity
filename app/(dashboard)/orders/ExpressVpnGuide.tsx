@@ -47,11 +47,21 @@ export function ExpressVpnGuide({ hasCode, standalone = false }: { hasCode: bool
             <button
               type="button"
               onClick={() => setZoom(w.img)}
-              className="shrink-0 overflow-hidden rounded-xl border border-white/10"
+              className="group relative shrink-0 overflow-hidden rounded-xl border border-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-400"
               aria-label="Enlarge picture"
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={w.img} alt={w.alt} className="h-40 w-[74px] object-cover" loading="lazy" />
+              <img src={w.img} alt={w.alt} className="h-40 w-[74px] object-cover transition group-hover:scale-105" loading="lazy" />
+              <span className="absolute right-1 top-1 flex h-6 w-6 items-center justify-center rounded-full bg-black/70 text-white">
+                <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                  <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
+                </svg>
+              </span>
+              <span className="absolute inset-x-0 bottom-0 bg-black/75 py-1 text-center text-[10px] font-semibold leading-tight text-white">
+                နှိပ်ပြီး ကြည့်ပါ
+                <br />
+                <span className="font-normal text-slate-300">Tap to view</span>
+              </span>
             </button>
             <div className="min-w-0">
               <p className="text-[13px] font-semibold text-emerald-300">
@@ -85,10 +95,11 @@ export function ExpressVpnGuide({ hasCode, standalone = false }: { hasCode: bool
           role="dialog"
           aria-modal="true"
           onClick={() => setZoom(null)}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4"
+          className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-3 bg-black/85 p-4"
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={zoom} alt="" className="max-h-[90vh] w-auto max-w-full rounded-2xl" />
+          <img src={zoom} alt="" className="max-h-[82vh] w-auto max-w-full rounded-2xl" />
+          <span className="rounded-full bg-white/15 px-4 py-1.5 text-xs font-semibold text-white">✕ ပိတ်ရန် နှိပ်ပါ · Tap to close</span>
         </div>
       )}
     </details>

@@ -525,10 +525,6 @@ function PurchaseFormInner({
                         </span>
                         {isVariantOutOfStock ? (
                           <span className="text-[11px] font-semibold text-red-400">Out of stock</span>
-                        ) : perMonth ? (
-                          <span className={`text-[11px] tabular-nums ${isSelected ? 'text-slate-400' : 'text-slate-500'}`}>
-                            {perMonth.toLocaleString()} KS / month
-                          </span>
                         ) : null}
                       </span>
                       {isVariantOutOfStock ? (

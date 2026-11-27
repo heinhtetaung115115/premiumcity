@@ -3,7 +3,9 @@
 import { useState } from 'react';
 
 /** Shown under ExpressVPN deliveries: how to sign in without an OTP code. */
-export function ExpressVpnGuide({ hasCode }: { hasCode: boolean }) {
+export function ExpressVpnGuide({ hasCode, standalone = false }: { hasCode: boolean; standalone?: boolean }) {
+  // On the shared page (Viber / Telegram customers) the details come by chat, not on this page.
+  const where = standalone ? 'ပို့ပေးထားတဲ့' : 'အပေါ်က';
   const [zoom, setZoom] = useState<string | null>(null);
 
   const ways = [
@@ -15,7 +17,7 @@ export function ExpressVpnGuide({ hasCode }: { hasCode: boolean }) {
         'App Store / Play Store မှာ ExpressVPN ကို နောက်ဆုံး version ထိ Update လုပ်ပါ။',
         'App ဖွင့်ပြီး "Sign in with activation code" ကို နှိပ်ပါ။ ("Legacy activation code" လို့ ပြတဲ့ ဖုန်းဆိုရင် အဲဒါကို ရွေးပြီး Continue နှိပ်ပါ။)',
         hasCode
-          ? 'အပေါ်က Activation code ကို Copy ကူးပြီး ထည့်ပါ။ OTP code မလိုပါ။'
+          ? `${where} Activation code ကို Copy ကူးပြီး ထည့်ပါ။ OTP code မလိုပါ။`
           : 'Activation code လိုရင် Order ID ကို Copy ကူးပြီး Admin ကို ဆက်သွယ်ပါ။',
       ],
       en: 'Update the app, tap "Sign in with activation code" (or choose "Legacy activation code" and Continue) and paste the code. No OTP needed.',
@@ -26,9 +28,9 @@ export function ExpressVpnGuide({ hasCode }: { hasCode: boolean }) {
       alt: 'ExpressVPN "Welcome Back" screen with the logo at the top-left highlighted',
       steps: [
         '"Welcome Back!" စာမျက်နှာ ရောက်ရင် ဘယ်ဘက်ထိပ်က ExpressVPN logo လေးကို နှိပ်ပါ။',
-        'ပေါ်လာတဲ့နေရာမှာ အပေါ်က Email နဲ့ Password ကို ထည့်ပြီး ဝင်ပါ။',
+        `ပေါ်လာတဲ့နေရာမှာ ${where} Email နဲ့ Password ကို ထည့်ပြီး ဝင်ပါ။`,
       ],
-      en: 'On the "Welcome Back!" screen, tap the ExpressVPN logo at the top-left, then sign in with the email and password above.',
+      en: `On the "Welcome Back!" screen, tap the ExpressVPN logo at the top-left, then sign in with the email and password ${standalone ? 'we sent you' : 'above'}.`,
     },
   ];
 
@@ -73,8 +75,9 @@ export function ExpressVpnGuide({ hasCode }: { hasCode: boolean }) {
       </p>
 
       <p className="mt-2 rounded-xl bg-amber-500/10 px-3 py-2 text-[11px] leading-relaxed text-amber-200">
-        OTP code တောင်းနေရင် ဘာမှ မနှိပ်ပါနဲ့ — Order ID ကို Copy ကူးပြီး Admin ကို ဆက်သွယ်ပါ။ If it asks for an OTP code, contact
-        us with your Order ID.
+        {standalone
+          ? 'OTP code တောင်းနေရင် ဘာမှ မနှိပ်ပါနဲ့ — ဝယ်ယူခဲ့တဲ့ Viber / Telegram ကနေ Admin ကို ဆက်သွယ်ပါ။ If it asks for an OTP code, message us where you bought it.'
+          : 'OTP code တောင်းနေရင် ဘာမှ မနှိပ်ပါနဲ့ — Order ID ကို Copy ကူးပြီး Admin ကို ဆက်သွယ်ပါ။ If it asks for an OTP code, contact us with your Order ID.'}
       </p>
 
       {zoom && (

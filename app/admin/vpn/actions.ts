@@ -26,6 +26,7 @@ import {
   unhideServer,
   updateCountryPlan,
 } from '@/lib/vpnCatalog';
+import { createGroup, fillGroup, renewGroup } from '@/lib/vpnGroups';
 
 type Result = { ok: boolean; error?: string; message?: string; link?: string; key?: string };
 
@@ -349,5 +350,71 @@ export async function unhideServerAction(formData: FormData): Promise<Result> {
     return { ok: true, message: 'Server shown again (still switched off — turn it on if needed).' };
   } catch (e: any) {
     return { ok: false, error: e?.message ?? 'Failed.' };
+  }
+}
+
+// ── Business groups ─────────────────────────────────────
+
+function groupResultText(created: number, remaining: number, errors: string[]): Result {
+  if (remaining > 0) {
+    return {
+      ok: created > 0,
+      error: created > 0 ? undefined : errors[0] || 'Could not create keys.',
+      message: `${created} key${created === 1 ? '' : 's'} created, ${remaining} left — press "Create the rest".${errors.length ? ` (${errors[0]})` : ''}`,
+    };
+  }
+  return { ok: true, message: `${created} key${created === 1 ? '' : 's'} created. Send the partner his group link.` };
+}
+
+export async function createGroupAction(formData: FormData): Promise<Result> {
+  await requireAdmin();
+  const length = Number(formData.get('length') ?? 1);
+  const unit = String(formData.get('unit') ?? 'months') === 'days' ? 'days' : 'months';
+  if (!Number.isInteger(length) || length < 1) return { ok: false, error: 'Enter a whole number for the length.' };
+  try {
+    const group = await createGroup({
+      name: String(formData.get('name') ?? ''),
+      contact: String(formData.get('contact') ?? ''),
+      country: String(formData.get('country') ?? '').trim(),
+      size: Number(formData.get('size') ?? 0),
+      gbPerKey: Number(formData.get('gbPerKey') ?? 0),
+      days: unit === 'days' ? length : length * 30,
+    });
+    const r = await fillGroup(group.id);
+    revalidatePath('/admin/vpn');
+    return groupResultText(r.created, r.remaining, r.errors);
+  } catch (e: any) {
+    return { ok: false, error: e?.message ?? 'Could not create group.' };
+  }
+}
+
+export async function fillGroupAction(formData: FormData): Promise<Result> {
+  await requireAdmin();
+  try {
+    const r = await fillGroup(String(formData.get('groupId') ?? ''));
+    revalidatePath('/admin/vpn');
+    return groupResultText(r.created, r.remaining, r.errors);
+  } catch (e: any) {
+    return { ok: false, error: e?.message ?? 'Could not create keys.' };
+  }
+}
+
+export async function renewGroupAction(formData: FormData): Promise<Result> {
+  await requireAdmin();
+  const continueOnly = formData.get('continueOnly') === 'true';
+  try {
+    const r = await renewGroup(String(formData.get('groupId') ?? ''), Number(formData.get('days') ?? 30), { continueOnly });
+    revalidatePath('/admin/vpn');
+    const left = r.remaining + r.failed;
+    if (left > 0) {
+      return {
+        ok: r.renewed > 0,
+        error: r.renewed > 0 ? undefined : r.errors[0] || 'Could not renew.',
+        message: `${r.renewed} renewed, ${left} left — press "Finish renewing".${r.errors.length ? ` (${r.errors[0]})` : ''}`,
+      };
+    }
+    return { ok: true, message: `All keys renewed until ${new Date(r.expiresAt).toLocaleDateString('en-GB', { timeZone: 'Asia/Yangon' })} with fresh data.` };
+  } catch (e: any) {
+    return { ok: false, error: e?.message ?? 'Could not renew.' };
   }
 }

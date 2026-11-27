@@ -3,6 +3,8 @@ import { requireAdmin } from '@/lib/session';
 import { getServiceSupabaseClient } from '@/lib/supabase';
 import { keyLabel, nameFromNote, dynamicKeyFor, fixWholePlanNames, getVpnStock, isExpired, isWholePlanData, listServers, statusPageUrl, subscriptionLinkFor } from '@/lib/vpn';
 import { COUNTRIES, countryName, flag, hiddenServerIds, listCountryPlans } from '@/lib/vpnCatalog';
+import { listGroups, groupKeyStats, groupLinkFor } from '@/lib/vpnGroups';
+import { BusinessGroupsPanel, type GroupRow } from './BusinessGroups';
 import { CountriesPanel, HideServerButton, UnhideServerButton, type CountryView } from './CountryPlans';
 import {
   addServerAction,
@@ -14,6 +16,9 @@ import {
   moveAllAction,
   revokeAction,
   renameKeyAction,
+  createGroupAction,
+  fillGroupAction,
+  renewGroupAction,
   setVpnStockAction,
   addPlanAction,
   updatePlanAction,
@@ -91,12 +96,37 @@ export default async function AdminVpnPage({ searchParams }: PageProps) {
     if (k.vpn_server_id) countByServer[k.vpn_server_id] = (countByServer[k.vpn_server_id] ?? 0) + 1;
   }
 
+  // Business groups (their keys live on the partner page, not in the list below)
+  let groupsReady = false;
+  let groupRows: GroupRow[] = [];
+  try {
+    const { groups, ready } = await listGroups();
+    groupsReady = ready;
+    const stats = await groupKeyStats(groups);
+    groupRows = groups.map((g) => ({
+      id: g.id,
+      name: g.name,
+      contact: g.contact,
+      country: g.country,
+      flag: flag(g.country),
+      size: g.size,
+      keys: stats[g.id]?.total ?? 0,
+      behind: stats[g.id]?.behind ?? 0,
+      gbPerKey: Math.round(Number(g.data_limit_bytes) / 1_000_000_000),
+      expiresAt: g.expires_at,
+      link: groupLinkFor(g.code),
+    }));
+  } catch {
+    groupsReady = false;
+  }
+
   // Plans list
   let subQuery = supabase
     .from('vpn_subscriptions')
     .select('id,code,user_id,source,customer_note,plan_name,country,data_limit_bytes,period_used_prior_bytes,period_days,period_started_at,starts_at,expires_at,status,created_at')
     .order('created_at', { ascending: false })
     .limit(150);
+  if (groupsReady && !q) subQuery = subQuery.is('group_id', null);
   if (q) {
     const safe = q.replace(/[,()*]/g, ' ');
     subQuery = subQuery.or(`code.ilike.*${safe}*,customer_note.ilike.*${safe}*,plan_name.ilike.*${safe}*`);
@@ -329,6 +359,20 @@ export default async function AdminVpnPage({ searchParams }: PageProps) {
             </div>
           </details>
         )}
+      </section>
+
+      {/* Business groups */}
+      <section className="space-y-3">
+        <div>
+          <h2 className="text-lg font-semibold text-slate-100">Business groups</h2>
+          <p className="text-sm text-slate-400">Many keys for one partner company: one link for him, renewed together.</p>
+        </div>
+        <BusinessGroupsPanel
+          groups={groupRows}
+          ready={groupsReady}
+          countries={countryViews.filter((c) => c.serverCount > 0).map((c) => ({ code: c.code, name: c.name, flag: c.flag }))}
+          actions={{ create: createGroupAction, fill: fillGroupAction, renew: renewGroupAction }}
+        />
       </section>
 
       {/* Manual key */}

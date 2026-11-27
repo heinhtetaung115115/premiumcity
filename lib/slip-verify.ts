@@ -163,7 +163,41 @@ export type SlipData = {
   looksEdited: boolean;
 };
 
+/** Pull the first complete {...} object out of the AI reply (it sometimes adds a note after it). */
+export function extractJsonObject(text: string): any {
+  const t = text.replace(/```json|```/g, '');
+  const start = t.indexOf('{');
+  if (start < 0) throw new SyntaxError('No JSON object in AI reply');
+  let depth = 0;
+  let inStr = false;
+  let esc = false;
+  for (let i = start; i < t.length; i++) {
+    const c = t[i];
+    if (inStr) {
+      if (esc) esc = false;
+      else if (c === '\\') esc = true;
+      else if (c === '"') inStr = false;
+      continue;
+    }
+    if (c === '"') inStr = true;
+    else if (c === '{') depth++;
+    else if (c === '}' && --depth === 0) return JSON.parse(t.slice(start, i + 1));
+  }
+  throw new SyntaxError('Unfinished JSON object in AI reply');
+}
+
+/** Read the slip with AI; if the reply can't be read, ask once more. */
 export async function extractSlipData(imageBase64: string, mediaType: string = 'image/jpeg'): Promise<SlipData> {
+  try {
+    return await extractSlipDataOnce(imageBase64, mediaType);
+  } catch (e) {
+    if (!(e instanceof SyntaxError)) throw e;
+    console.warn('[slip-verify] AI reply was not clean JSON, retrying once:', e.message);
+    return await extractSlipDataOnce(imageBase64, mediaType);
+  }
+}
+
+async function extractSlipDataOnce(imageBase64: string, mediaType: string = 'image/jpeg'): Promise<SlipData> {
   if (!ANTHROPIC_API_KEY) throw new SlipAiUnavailableError('ANTHROPIC_API_KEY not configured');
 
   let response: Response;
@@ -231,7 +265,7 @@ Return ONLY a JSON object, no backticks:
 
   const data = await response.json();
   const text = data.content?.filter((b: any) => b.type === 'text').map((b: any) => b.text).join('') ?? '';
-  const parsed = JSON.parse(text.replace(/```json|```/g, '').trim());
+  const parsed = extractJsonObject(text);
 
   // If AI says it's not a payment slip, mark bankName as null
   if (parsed.isPaymentSlip === false) {
@@ -283,6 +317,53 @@ export function checkKbzQrStructure(qr: KbzQrPayload, raw: string): string | nul
   const tidDay = Number(qr.transactionId.slice(4, 8));
   if (Math.abs(tidDay - qrDay) > 1) return `Transaction number date (${tidDay}) does not match QR date (${qrDay})`;
   return null;
+}
+
+const MONTHS: Record<string, number> = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
+
+/**
+ * Every reasonable reading of a slip date/time (Myanmar time) → epoch ms.
+ * The AI may give day/month or month/day, year first, a month name, or a
+ * 12-hour time without AM/PM, so we keep all readings and match any of them.
+ */
+export function slipTimeCandidates(text: string | null | undefined): number[] {
+  if (!text) return [];
+  const s = String(text);
+  const tm = s.match(/(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(am|pm)?/i);
+  if (!tm) return [];
+  const dates: [number, number, number][] = []; // [y, m, d]
+  let m: RegExpMatchArray | null;
+  if ((m = s.match(/(\d{4})[\/\-.](\d{1,2})[\/\-.](\d{1,2})/))) {
+    dates.push([+m[1], +m[2], +m[3]]);
+  } else if ((m = s.match(/(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})/))) {
+    dates.push([+m[3], +m[2], +m[1]], [+m[3], +m[1], +m[2]]);
+  } else if ((m = s.match(/(\d{1,2})\s*([A-Za-z]{3})[A-Za-z]*,?\s*(\d{4})/)) && MONTHS[m[2].toLowerCase()]) {
+    dates.push([+m[3], MONTHS[m[2].toLowerCase()], +m[1]]);
+  } else if ((m = s.match(/([A-Za-z]{3})[A-Za-z]*\s*(\d{1,2}),?\s*(\d{4})/)) && MONTHS[m[1].toLowerCase()]) {
+    dates.push([+m[3], MONTHS[m[1].toLowerCase()], +m[2]]);
+  }
+  const [, h, mi, se, ap] = tm;
+  const hours: number[] = [];
+  let hour = Number(h);
+  if (ap) {
+    const pm = ap.toLowerCase() === 'pm';
+    if (pm && hour < 12) hour += 12;
+    if (!pm && hour === 12) hour = 0;
+    hours.push(hour);
+  } else {
+    hours.push(hour);
+    if (hour < 12) hours.push(hour + 12);
+    if (hour === 12) hours.push(0);
+  }
+  const out: number[] = [];
+  for (const [y, mo, d] of dates) {
+    if (mo < 1 || mo > 12 || d < 1 || d > 31) continue;
+    for (const hr of hours) {
+      const utc = Date.UTC(y, mo - 1, d, hr, Number(mi), Number(se ?? 0)) - YANGON_OFFSET_MS;
+      if (Number.isFinite(utc)) out.push(utc);
+    }
+  }
+  return out;
 }
 
 /** Parse "18/11/2026 07:49:01" (Myanmar time) → epoch ms, or null. */
@@ -463,13 +544,12 @@ export async function verifyKbzSlip(opts: {
   } else {
     reasons.push('Slip transaction number not read');
   }
-  const slipMs = parseSlipTime(slip.dateTime);
-  if (slipMs != null) {
-    checks.qrSlipTimeMatch = Math.abs(slipMs - qr.timestamp) <= 3 * 60 * 1000;
-    if (!checks.qrSlipTimeMatch) {
-      reasons.push('FORGERY: slip time ≠ QR time');
-      return done('REJECT', 'forged', { ...base, amount });
-    }
+  // The AI sometimes misreads the date order or a digit, so a time mismatch
+  // alone never rejects: it goes to manual review instead.
+  const slipTimes = slipTimeCandidates(slip.dateTime);
+  if (slipTimes.length) {
+    checks.qrSlipTimeMatch = slipTimes.some((t) => Math.abs(t - qr.timestamp) <= 3 * 60 * 1000);
+    if (!checks.qrSlipTimeMatch) reasons.push(`Slip time read as "${slip.dateTime}" ≠ QR time — check by eye`);
   }
 
   // 4e) Edited? old? big?

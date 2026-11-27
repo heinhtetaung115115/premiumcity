@@ -13,12 +13,12 @@ export function ExpressVpnGuide({ hasCode }: { hasCode: boolean }) {
       alt: 'ExpressVPN start screen with "Sign in with activation code" highlighted',
       steps: [
         'App Store / Play Store မှာ ExpressVPN ကို နောက်ဆုံး version ထိ Update လုပ်ပါ။',
-        'App ဖွင့်ပြီး အောက်ဆုံးက "Sign in with activation code" ကို နှိပ်ပါ။',
+        'App ဖွင့်ပြီး "Sign in with activation code" ကို နှိပ်ပါ။ ("Legacy activation code" လို့ ပြတဲ့ ဖုန်းဆိုရင် အဲဒါကို ရွေးပြီး Continue နှိပ်ပါ။)',
         hasCode
           ? 'အပေါ်က Activation code ကို Copy ကူးပြီး ထည့်ပါ။ OTP code မလိုပါ။'
           : 'Activation code လိုရင် Order ID ကို Copy ကူးပြီး Admin ကို ဆက်သွယ်ပါ။',
       ],
-      en: 'Update the app, tap "Sign in with activation code" and paste the code. No OTP needed.',
+      en: 'Update the app, tap "Sign in with activation code" (or choose "Legacy activation code" and Continue) and paste the code. No OTP needed.',
     },
     {
       title: '"Sign in with activation code" မပါတဲ့ ဖုန်း',
@@ -66,7 +66,13 @@ export function ExpressVpnGuide({ hasCode }: { hasCode: boolean }) {
         ))}
       </div>
 
-      <p className="mt-3 rounded-xl bg-amber-500/10 px-3 py-2 text-[11px] leading-relaxed text-amber-200">
+      <p className="mt-3 rounded-xl bg-sky-500/10 px-3 py-2 text-[11px] leading-relaxed text-sky-200">
+        Sign in လုပ်တဲ့အခါ &quot;No internet connection&quot; ပြရင် — အခမဲ့ VPN တစ်ခုခု (ဥပမာ Proton VPN, 1.1.1.1) ကို အရင်ဖွင့်ပြီးမှ
+        ExpressVPN ကို ပြန် Sign in ဝင်ပါ။ ဝင်ပြီးရင် အဲဒီ VPN ကို ပိတ်ပြီး ExpressVPN ကို သုံးပါ။ If you see &quot;No internet
+        connection&quot;, turn on any free VPN first, sign in to ExpressVPN, then turn the free VPN off.
+      </p>
+
+      <p className="mt-2 rounded-xl bg-amber-500/10 px-3 py-2 text-[11px] leading-relaxed text-amber-200">
         OTP code တောင်းနေရင် ဘာမှ မနှိပ်ပါနဲ့ — Order ID ကို Copy ကူးပြီး Admin ကို ဆက်သွယ်ပါ။ If it asks for an OTP code, contact
         us with your Order ID.
       </p>

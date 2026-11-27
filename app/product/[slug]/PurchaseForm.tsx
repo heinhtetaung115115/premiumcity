@@ -15,6 +15,16 @@ type PurchaseFormProps = {
   otherErrorMessage: string | null;
 };
 
+/** "3 Months", "1 Year", "6 လ" → number of months, else null. */
+function monthsFromName(name: unknown): number | null {
+  const t = String(name ?? '');
+  const y = t.match(/(\d+)\s*(?:years?|yrs?)\b/i);
+  if (y) return Number(y[1]) * 12;
+  const m = t.match(/(\d+)\s*(?:months?|mos?\b|လ)/i);
+  if (m) return Number(m[1]);
+  return null;
+}
+
 function formatKS(amount: number) {
   return `${amount.toLocaleString()} KS`;
 }
@@ -259,6 +269,20 @@ function PurchaseFormInner({
     return out;
   }, [isInstant, isOutlineVpn, product?.variants]);
 
+  // "Save %" is measured against the 1-month price (or the cheapest per-month plan).
+  const baseMonthly: number | null = useMemo(() => {
+    if (!Array.isArray(product?.variants)) return null;
+    let best: number | null = null;
+    for (const v of product.variants as any[]) {
+      const m = monthsFromName(v.name);
+      if (!m) continue;
+      const pm = Number(v.price) / m;
+      if (m === 1) return pm;
+      if (best === null || pm > best) best = pm;
+    }
+    return best;
+  }, [product?.variants]);
+
   const hasOutOfStockVariant =
     isInstant &&
     !isOutlineVpn &&
@@ -306,6 +330,13 @@ function PurchaseFormInner({
   useEffect(() => {
     setSelectedVariantId(preferredVariantId);
   }, [preferredVariantId]);
+
+  const selectedPlanForButton: { name: string; price: number } | null = (() => {
+    if (isOutlineVpn || !Array.isArray(product?.variants)) return null;
+    const v = (product.variants as any[]).find((x) => String(x.id) === selectedVariantId);
+    return v ? { name: String(v.name), price: Number(v.price) } : null;
+  })();
+
 
   // Total available for product (fallback if per-variant stock not available)
   const totalAvailableForProduct: number =
@@ -426,68 +457,81 @@ function PurchaseFormInner({
           </>
         ) : (
           <>
-            <label className="text-xs uppercase text-slate-400">
-              Choose plan
-            </label>
-            <div className="mt-1 grid gap-2">
-              {product.variants.length === 0 && (
-                <p className="text-xs text-slate-500">
-                  Pricing not configured for this product.
-                </p>
-              )}
+            <p className="text-[15px] font-semibold text-slate-50">Choose plan</p>
+            {product.variants.length === 0 ? (
+              <p className="text-xs text-slate-500">Pricing not configured for this product.</p>
+            ) : (
+              <div className="mt-2 overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/70">
+                {product.variants.map((variant: any, idx: number) => {
+                  const variantId = String(variant.id);
+                  const variantStock =
+                    isInstant && !isOutlineVpn ? instantVariantsStock[variantId] ?? 0 : null;
+                  const isVariantOutOfStock = isInstant && !isOutlineVpn && (variantStock ?? 0) <= 0;
+                  const isSelected = !isVariantOutOfStock && selectedVariantId === variantId;
+                  const months = monthsFromName(variant.name);
+                  const perMonth = months && months > 1 ? Math.round(Number(variant.price) / months) : null;
+                  const save =
+                    perMonth && baseMonthly ? Math.round((1 - perMonth / baseMonthly) * 100) : 0;
+                  const last = idx === product.variants.length - 1;
 
-              {product.variants.map((variant: any) => {
-                const variantId = String(variant.id);
-                const variantStock =
-                  isInstant && !isOutlineVpn
-                    ? instantVariantsStock[variantId] ?? 0
-                    : null;
-
-                const isVariantOutOfStock =
-                  isInstant &&
-                  !isOutlineVpn &&
-                  (variantStock ?? 0) <= 0;
-
-                return (
-                  <label
-                    key={variant.id}
-                    className={`flex cursor-pointer items-center justify-between rounded-xl border px-3 py-2 text-sm transition
-                      ${
+                  return (
+                    <label
+                      key={variant.id}
+                      className={`relative flex items-center gap-3 px-3.5 py-3.5 transition focus-within:ring-2 focus-within:ring-inset focus-within:ring-emerald-400/60 ${
+                        last ? '' : 'border-b border-slate-800'
+                      } ${
                         isVariantOutOfStock
-                          ? 'cursor-default border-slate-800 bg-slate-900/60'
-                          : 'border-slate-800 bg-slate-900 hover:border-emerald-400 hover:bg-slate-900/80'
-                      }
-                    `}
-                  >
-                    <div className={`flex items-center gap-2 ${isVariantOutOfStock ? 'opacity-55' : ''}`}>
+                          ? 'cursor-default bg-slate-950/40'
+                          : isSelected
+                            ? 'cursor-pointer bg-emerald-500/10 shadow-[inset_3px_0_0_#10b981]'
+                            : 'cursor-pointer hover:bg-slate-800/40'
+                      }`}
+                    >
                       <input
-                        className="h-4 w-4 accent-emerald-500"
+                        className="sr-only"
                         type="radio"
                         name="variantId"
                         value={variant.id}
                         disabled={isVariantOutOfStock}
-                        defaultChecked={
-                          preferredVariantId !== null &&
-                          String(variant.id) === preferredVariantId
-                        }
-                        onChange={() =>
-                          setSelectedVariantId(String(variant.id))
-                        }
+                        defaultChecked={preferredVariantId !== null && variantId === preferredVariantId}
+                        onChange={() => setSelectedVariantId(variantId)}
                       />
-                      <span className="font-medium text-slate-100">
-                        {variant.name}
-                      </span>
-                    </div>
-                    <div className="flex flex-col items-end gap-1">
-                      <span className={`text-sm font-medium text-emerald-300 ${isVariantOutOfStock ? 'opacity-55' : ''}`}>
-                        {formatKS(variant.price)}
-                      </span>
-                      {isVariantOutOfStock && (
-                        <span className="text-[11px] font-medium text-red-400">
-                          Out of stock
+                      <span
+                        aria-hidden="true"
+                        className={`h-[18px] w-[18px] flex-none rounded-full border-2 transition ${
+                          isVariantOutOfStock
+                            ? 'border-dashed border-slate-700'
+                            : isSelected
+                              ? 'border-[5px] border-emerald-500 bg-emerald-950'
+                              : 'border-slate-600'
+                        }`}
+                      />
+                      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                        <span
+                          className={`text-sm font-semibold ${
+                            isVariantOutOfStock ? 'text-slate-500' : isSelected ? 'text-white' : 'text-slate-100'
+                          }`}
+                        >
+                          {variant.name}
+                          {!isVariantOutOfStock && save >= 3 && (
+                            <span
+                              className={`ml-1.5 inline-block rounded-md px-1.5 py-px align-[2px] text-[10px] font-bold ${
+                                isSelected ? 'bg-emerald-500 text-emerald-950' : 'bg-emerald-500/15 text-emerald-300'
+                              }`}
+                            >
+                              Save {save}%
+                            </span>
+                          )}
                         </span>
-                      )}
-                      {isVariantOutOfStock && (
+                        {isVariantOutOfStock ? (
+                          <span className="text-[11px] font-semibold text-red-400">Out of stock</span>
+                        ) : perMonth ? (
+                          <span className={`text-[11px] tabular-nums ${isSelected ? 'text-slate-400' : 'text-slate-500'}`}>
+                            {perMonth.toLocaleString()} KS / month
+                          </span>
+                        ) : null}
+                      </span>
+                      {isVariantOutOfStock ? (
                         <NotifyMe
                           variantId={variantId}
                           label={[product?.name, variant.name].filter(Boolean).join(' · ')}
@@ -497,12 +541,20 @@ function PurchaseFormInner({
                           email={alerts.email}
                           onDone={alerts.markWaiting}
                         />
+                      ) : (
+                        <span
+                          className={`flex-none text-[15px] font-bold tabular-nums ${
+                            isSelected ? 'text-emerald-300' : 'text-slate-50'
+                          }`}
+                        >
+                          {formatKS(variant.price)}
+                        </span>
                       )}
-                    </div>
-                  </label>
-                );
-              })}
-            </div>
+                    </label>
+                  );
+                })}
+              </div>
+            )}
           </>
         )}
       </div>
@@ -591,8 +643,13 @@ function PurchaseFormInner({
         }
         className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-emerald-500 px-4 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-60"
       >
-        <span>💳</span>
-        <span>{pending ? 'Processing…' : 'Purchase with wallet'}</span>
+        <span>
+          {pending
+            ? 'Processing…'
+            : selectedPlanForButton
+              ? `Buy ${selectedPlanForButton.name} · ${formatKS(selectedPlanForButton.price)}`
+              : 'Purchase with wallet'}
+        </span>
       </button>
 
       {/* Small hint under button */}

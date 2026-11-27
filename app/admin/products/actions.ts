@@ -1,6 +1,7 @@
 'use server';
 
 import { looksLikeActivationCode } from '@/lib/deliveryTypes';
+import { notifyBackInStock } from '@/lib/stockAlerts';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { getServiceSupabaseClient } from '@/lib/supabase';
@@ -240,11 +241,13 @@ export async function addInventoryAction(formData: FormData) {
         }
         if (fresh.length === 0) {
           revalidatePath('/admin/products');
+          await notifyBackInStock(productId, variantId || null);
           redirect('/admin/products?m=inventory_added_bulk');
         }
         const { error } = await insertInventoryChunked(supabase, fresh);
         if (error) return { success: false, error };
         revalidatePath('/admin/products');
+        await notifyBackInStock(productId, variantId || null);
         redirect('/admin/products?m=inventory_added_bulk');
       }
 
@@ -269,6 +272,7 @@ export async function addInventoryAction(formData: FormData) {
       });
       if (error) return { success: false, error: error.message };
       revalidatePath('/admin/products');
+      await notifyBackInStock(productId, variantId || null);
       redirect('/admin/products?m=inventory_added');
     }
 
@@ -287,6 +291,7 @@ export async function addInventoryAction(formData: FormData) {
         const { error } = await insertInventoryChunked(supabase, inserts);
         if (error) return { success: false, error };
         revalidatePath('/admin/products');
+        await notifyBackInStock(productId, variantId || null);
         redirect('/admin/products?m=inventory_added_bulk');
       }
       const key = String(formData.get('key') ?? '').trim();
@@ -299,6 +304,7 @@ export async function addInventoryAction(formData: FormData) {
       });
       if (error) return { success: false, error: error.message };
       revalidatePath('/admin/products');
+      await notifyBackInStock(productId, variantId || null);
       redirect('/admin/products?m=inventory_added');
     }
 
@@ -317,6 +323,7 @@ export async function addInventoryAction(formData: FormData) {
         const { error } = await insertInventoryChunked(supabase, inserts);
         if (error) return { success: false, error };
         revalidatePath('/admin/products');
+        await notifyBackInStock(productId, variantId || null);
         redirect('/admin/products?m=inventory_added_bulk');
       }
       const inviteLink = String(formData.get('inviteLink') ?? '').trim();
@@ -329,6 +336,7 @@ export async function addInventoryAction(formData: FormData) {
       });
       if (error) return { success: false, error: error.message };
       revalidatePath('/admin/products');
+      await notifyBackInStock(productId, variantId || null);
       redirect('/admin/products?m=inventory_added');
     }
 
@@ -342,6 +350,7 @@ export async function addInventoryAction(formData: FormData) {
     });
     if (error) return { success: false, error: error.message };
     revalidatePath('/admin/products');
+    await notifyBackInStock(productId, variantId || null);
     redirect('/admin/products?m=inventory_added');
   }
 
@@ -363,6 +372,7 @@ export async function addInventoryAction(formData: FormData) {
     });
     if (error) return { success: false, error: error.message };
     revalidatePath('/admin/products');
+    await notifyBackInStock(productId, variantId || null);
     redirect('/admin/products?m=inventory_added');
   }
 
@@ -390,6 +400,7 @@ export async function addInventoryAction(formData: FormData) {
   const { error } = await insertInventoryChunked(supabase, inserts);
   if (error) return { success: false, error };
   revalidatePath('/admin/products');
+  await notifyBackInStock(productId, variantId || null);
   redirect('/admin/products?m=inventory_added_bulk');
 }
 

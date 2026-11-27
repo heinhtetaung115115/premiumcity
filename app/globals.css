@@ -163,3 +163,21 @@ button {
 @media (prefers-reduced-motion: reduce){
   .cb-float,.cb-float-slow,.cb-jump,.cb-shadow,.cb-tilt,.cb-tilt-small,.cb-droop,.cb-ant,.cb-ant-droop,.cb-bulb,.cb-blink,.cb-look,.cb-wave,.cb-swing,.cb-cheer,.cb-flame,.cb-core,.cb-beam,.cb-conf,.cb-coin,.cb-drop,.cb-dot,.cb-fly,.cb-speed,.cb-box,.cb-bar,.cb-push,.cb-cart,.cb-wheel,.cb-items,.cb-trail,.cb-steady,.cb-tape,.cb-tapeline,.cb-stamp{animation:none}
 }
+
+/* Notify me (back in stock) */
+@keyframes pcBellRing {
+  0%, 60%, 100% { transform: rotate(0); }
+  6% { transform: rotate(14deg); }
+  12% { transform: rotate(-12deg); }
+  18% { transform: rotate(8deg); }
+  24% { transform: rotate(-4deg); }
+}
+@keyframes pcPop {
+  0% { transform: scale(0.92); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}
+.pc-bell { animation: pcBellRing 2.6s ease-in-out infinite; transform-origin: 50% 10%; }
+.pc-pop { animation: pcPop 0.18s ease-out both; }
+@media (prefers-reduced-motion: reduce) {
+  .pc-bell, .pc-pop { animation: none; }
+}

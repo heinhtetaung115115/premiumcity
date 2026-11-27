@@ -643,3 +643,32 @@ Please keep your login details private.
 Thank you for shopping with Premium City`;
   return { subject, html, text };
 }
+
+/** "Notify me" alert: a plan the customer asked about is back in stock. */
+export function tplBackInStock(o: { name: string; productName: string; variantName?: string | null; url: string }) {
+  const item = [o.productName, o.variantName].filter(Boolean).join(' · ');
+  const subject = `Back in stock: ${item}`;
+  const html = orderEmailLayout({
+    accent: '#059669',
+    badge: 'Back in stock',
+    title: "It's available again",
+    name: o.name,
+    paragraphs: [
+      `<strong>${esc(item)}</strong> is back in stock at PremiumCity.`,
+      'Stock ပြန်ရောက်ပါပြီ။ ကုန်မသွားခင် အမြန်ဝယ်ယူလိုက်ပါ။',
+      '<span style="color:#475569;font-size:14px;">Stock can run out quickly, so it\'s first come, first served. We only send this email once — if it sells out again, tap "Notify me" again.</span>',
+    ],
+    buttonLabel: 'Buy now',
+    buttonUrl: o.url,
+  });
+  const text = `Hi ${o.name},
+
+${item} is back in stock at PremiumCity.
+Stock ပြန်ရောက်ပါပြီ။ ကုန်မသွားခင် အမြန်ဝယ်ယူလိုက်ပါ။
+
+Buy now: ${o.url}
+
+We only send this email once — if it sells out again, tap "Notify me" again.
+Premium City`;
+  return { subject, html, text };
+}

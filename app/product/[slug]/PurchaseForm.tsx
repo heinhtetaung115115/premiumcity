@@ -4,6 +4,7 @@ import { useFormStatus } from 'react-dom';
 import OrderProcessingOverlay from '@/components/OrderProcessingOverlay';
 import { useMemo, useState, useEffect } from 'react';
 import { purchaseProductAction } from './actions';
+import { NotifyMe, useStockAlerts } from './NotifyMe';
 
 type PurchaseFormProps = {
   product: any;
@@ -258,6 +259,13 @@ function PurchaseFormInner({
     return out;
   }, [isInstant, isOutlineVpn, product?.variants]);
 
+  const hasOutOfStockVariant =
+    isInstant &&
+    !isOutlineVpn &&
+    Array.isArray(product?.variants) &&
+    product.variants.some((v: any) => (instantVariantsStock[String(v.id)] ?? 0) <= 0);
+  const alerts = useStockAlerts(product?.id ? String(product.id) : null, hasOutOfStockVariant);
+
   const preferredVariantId: string | null = useMemo(() => {
     if (!Array.isArray(product?.variants)) return null;
     const variants = product.variants as AnyVariant[];
@@ -446,12 +454,12 @@ function PurchaseFormInner({
                     className={`flex cursor-pointer items-center justify-between rounded-xl border px-3 py-2 text-sm transition
                       ${
                         isVariantOutOfStock
-                          ? 'border-slate-800 bg-slate-900/60 opacity-60'
+                          ? 'cursor-default border-slate-800 bg-slate-900/60'
                           : 'border-slate-800 bg-slate-900 hover:border-emerald-400 hover:bg-slate-900/80'
                       }
                     `}
                   >
-                    <div className="flex items-center gap-2">
+                    <div className={`flex items-center gap-2 ${isVariantOutOfStock ? 'opacity-55' : ''}`}>
                       <input
                         className="h-4 w-4 accent-emerald-500"
                         type="radio"
@@ -470,14 +478,25 @@ function PurchaseFormInner({
                         {variant.name}
                       </span>
                     </div>
-                    <div className="flex flex-col items-end gap-0.5">
-                      <span className="text-sm font-medium text-emerald-300">
+                    <div className="flex flex-col items-end gap-1">
+                      <span className={`text-sm font-medium text-emerald-300 ${isVariantOutOfStock ? 'opacity-55' : ''}`}>
                         {formatKS(variant.price)}
                       </span>
                       {isVariantOutOfStock && (
                         <span className="text-[11px] font-medium text-red-400">
                           Out of stock
                         </span>
+                      )}
+                      {isVariantOutOfStock && (
+                        <NotifyMe
+                          variantId={variantId}
+                          label={[product?.name, variant.name].filter(Boolean).join(' · ')}
+                          productSlug={String(product?.slug ?? '')}
+                          waiting={alerts.waiting.has(variantId)}
+                          loggedIn={alerts.loggedIn}
+                          email={alerts.email}
+                          onDone={alerts.markWaiting}
+                        />
                       )}
                     </div>
                   </label>

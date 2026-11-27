@@ -46,7 +46,9 @@ export default function LoginPage() {
       setError('Invalid email or password');
       setLoading(false);
     } else {
-      window.location.href = '/';
+      // Back to where they came from (e.g. "Notify me" on a product), own site only.
+      const next = params.get('next') || '';
+      window.location.href = next.startsWith('/') && !next.startsWith('//') ? next : '/';
     }
   }
 

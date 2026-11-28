@@ -186,6 +186,23 @@ export function extractJsonObject(text: string): any {
   throw new SyntaxError('Unfinished JSON object in AI reply');
 }
 
+/** How many digits differ between two numbers (extra/missing digits count too). */
+export function digitDifference(a: string, b: string): number {
+  // Levenshtein distance, small inputs only.
+  const m = a.length, n = b.length;
+  const d: number[] = Array.from({ length: n + 1 }, (_, j) => j);
+  for (let i = 1; i <= m; i++) {
+    let prev = d[0];
+    d[0] = i;
+    for (let j = 1; j <= n; j++) {
+      const tmp = d[j];
+      d[j] = Math.min(d[j] + 1, d[j - 1] + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1));
+      prev = tmp;
+    }
+  }
+  return d[n];
+}
+
 /** Read the slip with AI; if the reply can't be read, ask once more. */
 export async function extractSlipData(imageBase64: string, mediaType: string = 'image/jpeg'): Promise<SlipData> {
   try {
@@ -520,11 +537,13 @@ export async function verifyKbzSlip(opts: {
   checks.withinAutoApproveLimit = amount <= AUTO_APPROVE_MAX;
 
   // 4c) Recipient: name AND last digits
-  const rName = (slip.recipientName ?? '').trim().toLowerCase();
+  // Compare letters only: "HEIN HTET AUNG", "Hein Htet Aung (Ko)", "HeinHtetAung" all match.
+  const letters = (v: string) => v.toLowerCase().replace(/[^a-z\u1000-\u109f]/g, '');
+  const rName = letters(slip.recipientName ?? '');
   const rAcct = (slip.recipientAccount ?? '').replace(/\D/g, '');
   for (const admin of ADMIN_ACCOUNTS) {
-    const an = admin.name.toLowerCase();
-    if (rName.length >= 3 && (rName.includes(an) || an.includes(rName))) checks.recipientNameMatch = true;
+    const an = letters(admin.name);
+    if (rName.length >= 4 && (rName.includes(an) || an.includes(rName))) checks.recipientNameMatch = true;
     if (rAcct.endsWith(admin.lastDigits)) checks.recipientAccountMatch = true;
   }
   if (!checks.recipientNameMatch && !checks.recipientAccountMatch) {
@@ -534,15 +553,22 @@ export async function verifyKbzSlip(opts: {
   if (!checks.recipientNameMatch || !checks.recipientAccountMatch) reasons.push('Recipient only partly matches');
 
   // 4d) QR vs slip: transaction number + time
+  // The QR's number is the trusted one. The AI may miss or misread a digit or
+  // two of the 20-digit number on the slip; only a clearly different number
+  // (the QR was pasted from another slip) is treated as forgery.
   const slipTid = (slip.transactionId ?? '').replace(/\D/g, '');
   if (slipTid) {
-    checks.qrSlipTransactionMatch = slipTid === qr.transactionId;
-    if (!checks.qrSlipTransactionMatch) {
-      reasons.push('FORGERY: QR tid ≠ slip tid');
+    const diff = digitDifference(slipTid, qr.transactionId);
+    checks.qrSlipTransactionMatch = diff <= 2;
+    if (diff > 6) {
+      reasons.push(`FORGERY: QR tid ≠ slip tid (${slipTid})`);
       return done('REJECT', 'forged', { ...base, amount });
     }
+    if (diff > 2) reasons.push(`Slip tid read as ${slipTid}, QR ${qr.transactionId} — check by eye`);
+    else if (diff > 0) reasons.push(`AI misread ${diff} digit(s) of the tid (ok)`);
   } else {
-    reasons.push('Slip transaction number not read');
+    checks.qrSlipTransactionMatch = true; // nothing contradicts the QR
+    reasons.push('Slip tid not read by AI — using QR (ok)');
   }
   // The AI sometimes misreads the date order or a digit, so a time mismatch
   // alone never rejects: it goes to manual review instead.
@@ -561,7 +587,7 @@ export async function verifyKbzSlip(opts: {
   const auto =
     checks.recipientNameMatch &&
     checks.recipientAccountMatch &&
-    checks.qrSlipTransactionMatch === true &&
+    checks.qrSlipTransactionMatch !== false &&
     checks.qrSlipTimeMatch !== false &&
     checks.notEdited &&
     checks.recent &&

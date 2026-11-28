@@ -172,15 +172,19 @@ export async function notifyNewTopup(topup: {
   last4: string;
   bankName?: string;
   method?: string;
+  reasons?: string[];
 }): Promise<boolean> {
   const text = [
-    '💰 <b>New Top-Up Request</b>',
+    `${String.fromCodePoint(0x1f4b0)} <b>New Top-Up Request</b>`,
     '',
     `👤 <b>User:</b> ${esc(topup.userEmail)}`,
     `💵 <b>Amount:</b> ${topup.amount.toLocaleString()} MMK`,
     `🏦 <b>Bank:</b> ${esc(topup.bankName || 'N/A')}`,
     `🔢 <b>Last 4:</b> ${topup.last4}`,
     `📋 <b>Method:</b> ${topup.method || 'account'}`,
+    ...(topup.reasons?.length
+      ? ['', '<b>Why it needs a check:</b>', ...topup.reasons.slice(0, 8).map((r) => `• ${esc(r)}`)]
+      : []),
   ].join('\n');
 
   return sendTelegramMessage({

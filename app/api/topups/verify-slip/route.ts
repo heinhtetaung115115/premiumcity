@@ -310,7 +310,12 @@ export async function POST(req: Request) {
   }
 
   try {
-    await notifyNewTopup({ id, userEmail, amount, last4, bankName: 'KBZ Pay (review)', method: 'kbz_auto' });
+    const why = String(result.reason || '')
+      .split('; ')
+      .filter((r) => r && !/\(ok\)$/.test(r) && r !== 'All checks passed');
+    const sd: any = result.slipData;
+    if (sd) why.push(`AI read: to "${sd.recipientName ?? '?'}" ${sd.recipientAccount ?? ''} · ${sd.dateTime ?? '?'}`);
+    await notifyNewTopup({ id, userEmail, amount, last4, bankName: 'KBZ Pay (review)', method: 'kbz_auto', reasons: why });
   } catch {}
   return reply({
     status: 'manual_review',

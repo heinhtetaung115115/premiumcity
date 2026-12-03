@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useFormStatus } from 'react-dom';
 import { addInventoryAction } from './actions';
 
-type Kind = 'email_password' | 'key' | 'invite_link' | 'note';
+type Kind = 'email_password' | 'key' | 'invite_link' | 'note' | 'otp_link';
 type Variant = { id: string; name: string | null };
 
 function UploadButton() {
@@ -93,6 +93,7 @@ export function InventoryUploadForm({
             { v: 'key', label: 'Key' },
             { v: 'invite_link', label: 'Invite Link' },
             { v: 'note', label: 'Note' },
+            { v: 'otp_link', label: 'OTP link (ExpressVPN)' },
           ] as const).map((opt) => (
             <button
               key={opt.v}
@@ -220,6 +221,21 @@ export function InventoryUploadForm({
       )}
 
       {/* ── NOTE ── */}
+      {kind === 'otp_link' && (
+        <div className="space-y-1">
+          <textarea
+            name="otpLinks"
+            rows={5}
+            placeholder={'One per line:\nhttps://txtl.online/c/abc123\nhttps://txtl.online/c/abc123,ACTIVATIONCODE'}
+            className={`${inputCls} font-mono text-xs`}
+          />
+          <p className="text-[11px] text-slate-500">
+            Supplier link (email + sign-in codes), optionally followed by a comma and the activation code. Customers see the
+            email, the activation code and a "Get sign-in code" button — never the link.
+          </p>
+        </div>
+      )}
+
       {kind === 'note' && (
         <textarea
           name="note"

@@ -51,6 +51,17 @@ export function credentialToRows(payload: Record<string, unknown> | null | undef
     return rows;
   }
 
+  if (type === 'otp_panel') {
+    // Customers see the live ExpressOtpPanel; the link is stripped before it
+    // reaches them, so it only shows in admin lists.
+    if ((payload as any).link) rows.push({ label: 'Supplier link', value: String((payload as any).link), copyable: true });
+    if ((payload as any).activationCode) {
+      rows.push({ label: 'Activation code', value: String((payload as any).activationCode), copyable: true });
+    }
+    if ((payload as any).note) rows.push({ label: 'Note', value: String((payload as any).note), copyable: false });
+    return rows;
+  }
+
   if (type === 'account_panel') {
     // Customers see the live AccountPanelCard; admin lists show the link.
     const token = (payload as any).token;

@@ -889,6 +889,19 @@ export async function getOrderById(orderId: string): Promise<OrderView> {
 /**
  * List all orders for a user – for /orders page.
  */
+/**
+ * Supplier links (Netflix / ExpressVPN code panels) stay on the server: the
+ * customer's page loads the account through our API, so the raw link is
+ * removed from what we send to the browser.
+ */
+function customerSafePayload(p: any): any {
+  if (p && (p.type === 'netflix_panel' || p.type === 'otp_panel') && p.link) {
+    const { link, history, ...rest } = p;
+    return { ...rest, hasLink: true };
+  }
+  return p;
+}
+
 export async function listOrdersForUser(
   userId: string
 ): Promise<OrderView[]> {
@@ -1112,7 +1125,7 @@ export async function listOrdersForUserPaged(
     for (const row of (credRows ?? []) as any[]) {
       if (!row.order_item_id) continue;
       if (!credsByItem[row.order_item_id]) credsByItem[row.order_item_id] = [];
-      credsByItem[row.order_item_id]!.push(row.payload);
+      credsByItem[row.order_item_id]!.push(customerSafePayload(row.payload));
     }
   }
 

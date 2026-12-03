@@ -2,6 +2,7 @@
 
 import { looksLikeActivationCode } from '@/lib/deliveryTypes';
 import { notifyBackInStock } from '@/lib/stockAlerts';
+import { toApiUrl } from '@/lib/netflix';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { getServiceSupabaseClient } from '@/lib/supabase';
@@ -178,6 +179,30 @@ export async function addInventoryAction(formData: FormData) {
   const supabase = getServiceSupabaseClient();
 
   // ── Typed mode (new): matches the manual-delivery payload shapes ──
+  if (kind === 'otp_link') {
+    // ExpressVPN-style supplier link: email + live sign-in codes, optional activation code.
+    const lines = String(formData.get('otpLinks') ?? '')
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter(Boolean);
+    const inserts: any[] = [];
+    for (const line of lines) {
+      const [link, code] = line.split(/[,\s]+/).map((p) => p.trim());
+      if (!toApiUrl(link)) return { success: false, error: `Not a supported supplier link: ${link}` };
+      inserts.push({
+        product_id: productId,
+        variant_id: variantId || null,
+        payload: { type: 'otp_panel', service: 'expressvpn', link, ...(code ? { activationCode: code } : {}) },
+      });
+    }
+    if (!inserts.length) return { success: false, error: 'Paste at least one link.' };
+    const { error } = await insertInventoryChunked(supabase, inserts);
+    if (error) return { success: false, error };
+    revalidatePath('/admin/products');
+    await notifyBackInStock(productId, variantId || null);
+    redirect(`/admin/products?m=${inserts.length > 1 ? 'inventory_added_bulk' : 'inventory_added'}`);
+  }
+
   if (kind === 'email_password' || kind === 'key' || kind === 'note' || kind === 'invite_link') {
     if (kind === 'email_password') {
       // Support bulk: one "email,password[,note]" per line.

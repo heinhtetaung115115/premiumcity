@@ -2,6 +2,7 @@
 
 import ManualOrderWaiting from './ManualOrderWaiting';
 import { ExpressVpnGuide } from './ExpressVpnGuide';
+import { ExpressOtpPanel } from './ExpressOtpPanel';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Card } from '@/components/ui/card';
@@ -655,6 +656,9 @@ export function OrdersListClient({ orders, page = 1, totalPages = 1, total = 0 }
                                 (c: any) => c && c.type === 'account_panel'
                               );
                               if (isAccountPanel) return <AccountPanelCard orderItemId={item.id} />;
+                              if (credentials.some((c: any) => c && c.type === 'otp_panel')) {
+                                return <ExpressOtpPanel orderItemId={item.id} />;
+                              }
                               if (isNetflix) return <NetflixPanel orderItemId={item.id} />;
                               const isExpress = /express\s*vpn/i.test(String(productName));
                               return (

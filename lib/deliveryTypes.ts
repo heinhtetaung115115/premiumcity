@@ -54,6 +54,7 @@ export function credentialToRows(payload: Record<string, unknown> | null | undef
   if (type === 'otp_panel') {
     // Customers see the live ExpressOtpPanel; the link is stripped before it
     // reaches them, so it only shows in admin lists.
+    if ((payload as any).email) rows.push({ label: 'Email', value: String((payload as any).email), copyable: true });
     if ((payload as any).link) rows.push({ label: 'Supplier link', value: String((payload as any).link), copyable: true });
     if ((payload as any).activationCode) {
       rows.push({ label: 'Activation code', value: String((payload as any).activationCode), copyable: true });

@@ -226,12 +226,12 @@ export function InventoryUploadForm({
           <textarea
             name="otpLinks"
             rows={5}
-            placeholder={'One per line:\nhttps://txtl.online/c/abc123\nhttps://txtl.online/c/abc123,ACTIVATIONCODE'}
+            placeholder={'One per line:\nemail@example.com,https://txtl.online/c/abc123\nemail@example.com,https://txtl.online/c/abc123,ACTIVATIONCODE'}
             className={`${inputCls} font-mono text-xs`}
           />
           <p className="text-[11px] text-slate-500">
-            Supplier link (email + sign-in codes), optionally followed by a comma and the activation code. Customers see the
-            email, the activation code and a "Get sign-in code" button — never the link.
+            Email, supplier link (where the sign-in codes arrive) and, if you have it, the activation code — separated by
+            commas. Customers see the email, the activation code and a &quot;Get sign-in code&quot; button — never the link.
           </p>
         </div>
       )}

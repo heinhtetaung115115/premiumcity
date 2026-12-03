@@ -54,7 +54,7 @@ export async function GET(req: Request) {
     if (!panel.ok) return NextResponse.json({ error: panel.error ?? 'Unavailable right now.' }, { status: 502 });
 
     return NextResponse.json({
-      email: panel.profile?.email ?? null,
+      email: (typeof payload.email === 'string' && payload.email) || panel.profile?.email || null,
       activationCode: typeof payload.activationCode === 'string' ? payload.activationCode : null,
       note: typeof payload.note === 'string' && payload.note.trim() ? payload.note : null,
       code: wantCode ? pickCode(panel.messages) : null,

@@ -187,12 +187,17 @@ export async function addInventoryAction(formData: FormData) {
       .filter(Boolean);
     const inserts: any[] = [];
     for (const line of lines) {
-      const [link, code] = line.split(/[,\s]+/).map((p) => p.trim());
-      if (!toApiUrl(link)) return { success: false, error: `Not a supported supplier link: ${link}` };
+      // email,link[,activation code] — in any order: we tell them apart by shape.
+      const parts = line.split(/[,\s]+/).map((p) => p.trim()).filter(Boolean);
+      const link = parts.find((p) => /^https?:\/\//i.test(p)) ?? '';
+      const email = parts.find((p) => !/^https?:\/\//i.test(p) && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(p)) ?? '';
+      const code = parts.find((p) => p !== link && p !== email) ?? '';
+      if (!email) return { success: false, error: `Missing email on line: ${line}` };
+      if (!toApiUrl(link)) return { success: false, error: `Not a supported supplier link on line: ${line}` };
       inserts.push({
         product_id: productId,
         variant_id: variantId || null,
-        payload: { type: 'otp_panel', service: 'expressvpn', link, ...(code ? { activationCode: code } : {}) },
+        payload: { type: 'otp_panel', service: 'expressvpn', email, link, ...(code ? { activationCode: code } : {}) },
       });
     }
     if (!inserts.length) return { success: false, error: 'Paste at least one link.' };

@@ -64,20 +64,31 @@ function AppSlide({ app, wide }: { app: (typeof APPS)[number]; wide: boolean }) 
   );
 }
 
+/** Fired on every slide change so the card's name can follow the picture. */
+const SLIDE_EVENT = 'pc-vpn-slide';
+
 export function VpnSlides({
   imageUrl,
   alt,
   wide = false,
   dim = false,
   className = '',
+  channel = 'default',
+  intervalMs = 4000,
 }: {
   imageUrl?: string | null;
   alt: string;
   wide?: boolean;
   dim?: boolean;
   className?: string;
+  channel?: string;
+  intervalMs?: number;
 }) {
   const [i, setI] = useState(0);
+
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent(SLIDE_EVENT, { detail: { channel, index: i } }));
+  }, [i, channel]);
   const paused = useRef(false);
   const count = 1 + APPS.length;
 
@@ -85,9 +96,9 @@ export function VpnSlides({
     if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
     const t = setInterval(() => {
       if (!paused.current && document.visibilityState === 'visible') setI((x) => (x + 1) % count);
-    }, 4000);
+    }, intervalMs);
     return () => clearInterval(t);
-  }, [count]);
+  }, [count, intervalMs]);
 
   return (
     <div
@@ -97,7 +108,7 @@ export function VpnSlides({
       aria-roledescription="carousel"
     >
       <div
-        className="flex h-full w-full transition-transform duration-700 ease-in-out motion-reduce:transition-none"
+        className="flex h-full w-full transition-transform duration-500 ease-in-out motion-reduce:transition-none"
         style={{ transform: `translateX(-${i * 100}%)` }}
       >
         <div className="h-full w-full flex-none" aria-hidden={i !== 0}>
@@ -123,6 +134,25 @@ export function VpnSlides({
         ))}
       </div>
     </div>
+  );
+}
+
+/** Name that follows the slide: "Outline VPN" → "Hiddify VPN" → "V2Box VPN". */
+export function VpnSlideName({ name, channel = 'default' }: { name: string; channel?: string }) {
+  const [index, setIndex] = useState(0);
+  useEffect(() => {
+    const on = (e: Event) => {
+      const d = (e as CustomEvent).detail;
+      if (d?.channel === channel) setIndex(Number(d.index) || 0);
+    };
+    window.addEventListener(SLIDE_EVENT, on);
+    return () => window.removeEventListener(SLIDE_EVENT, on);
+  }, [channel]);
+  const label = index === 0 ? name : `${APPS[index - 1]?.name ?? ''} VPN`;
+  return (
+    <span key={label} className="inline-block animate-[pcNameIn_.35s_ease-out] motion-reduce:animate-none">
+      {label}
+    </span>
   );
 }
 

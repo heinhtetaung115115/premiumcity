@@ -2,7 +2,7 @@
 
 import { useState, useMemo } from 'react';
 import Link from 'next/link';
-import { VpnSlides } from '@/components/VpnSlides';
+import { VpnSlideName, VpnSlides } from '@/components/VpnSlides';
 import { NewYearBanner, SnowCap, Snowman, TileSnow, WINTER_THEME_ENABLED } from '@/components/WinterTheme';
 
 type Category = {
@@ -338,7 +338,7 @@ export function HomeClient({ categories, products, walletBalance, userName, avat
                   {/* Product image (square) with icon fallback */}
                   <div className="relative aspect-square w-full overflow-hidden bg-slate-800/40">
                     {product.slug === 'outline-vpn' ? (
-                      <VpnSlides imageUrl={product.imageUrl} alt={product.name} dim={isOutOfStock} />
+                      <VpnSlides imageUrl={product.imageUrl} alt={product.name} dim={isOutOfStock} channel="home" intervalMs={3000} />
                     ) : product.imageUrl ? (
                       <img
                         src={product.imageUrl}
@@ -367,7 +367,7 @@ export function HomeClient({ categories, products, walletBalance, userName, avat
                     </span>
 
                     <h2 className="text-[11px] font-semibold leading-snug text-slate-100 line-clamp-2 sm:text-sm">
-                      {product.name}
+                      {product.slug === 'outline-vpn' ? <VpnSlideName name={product.name} channel="home" /> : product.name}
                     </h2>
 
                     <div className="flex-1" />

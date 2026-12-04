@@ -27,6 +27,7 @@ import {
   updateCountryPlan,
 } from '@/lib/vpnCatalog';
 import { createGroup, fillGroup, renewGroup } from '@/lib/vpnGroups';
+import { cleanLogoUrl, listVpnApps } from '@/lib/vpnApps';
 
 type Result = { ok: boolean; error?: string; message?: string; link?: string; key?: string };
 
@@ -417,4 +418,76 @@ export async function renewGroupAction(formData: FormData): Promise<Result> {
   } catch (e: any) {
     return { ok: false, error: e?.message ?? 'Could not renew.' };
   }
+}
+
+// ── "Works in these apps" list ──────────────────────────
+
+function appFields(formData: FormData): { name: string; platforms: string | null; logo_url: string | null } | string {
+  const name = String(formData.get('name') ?? '').trim().slice(0, 40);
+  const platforms = String(formData.get('platforms') ?? '').trim().slice(0, 40) || null;
+  const rawLogo = String(formData.get('logoUrl') ?? '').trim();
+  const logo_url = cleanLogoUrl(rawLogo);
+  if (!name) return 'Enter the app name.';
+  if (rawLogo && !logo_url) return 'Logo link must start with https://';
+  return { name, platforms, logo_url };
+}
+
+function refreshApps() {
+  revalidatePath('/admin/vpn');
+  revalidatePath('/product/outline-vpn');
+}
+
+export async function addVpnAppAction(formData: FormData): Promise<Result> {
+  await requireAdmin();
+  const f = appFields(formData);
+  if (typeof f === 'string') return { ok: false, error: f };
+  const supabase = getServiceSupabaseClient();
+  const { apps } = await listVpnApps({ all: true });
+  const position = apps.reduce((m, a) => Math.max(m, a.position), 0) + 1;
+  const { error } = await supabase.from('vpn_apps').insert({ ...f, position, is_active: true });
+  if (error) return { ok: false, error: /vpn_apps/.test(error.message) ? 'Run migration 0012_vpn_apps.sql first.' : error.message };
+  refreshApps();
+  return { ok: true, message: `${f.name} added.` };
+}
+
+export async function updateVpnAppAction(formData: FormData): Promise<Result> {
+  await requireAdmin();
+  const id = String(formData.get('id') ?? '');
+  const f = appFields(formData);
+  if (typeof f === 'string') return { ok: false, error: f };
+  const supabase = getServiceSupabaseClient();
+  const { error } = await supabase.from('vpn_apps').update(f).eq('id', id);
+  if (error) return { ok: false, error: error.message };
+  refreshApps();
+  return { ok: true, message: 'Saved.' };
+}
+
+export async function toggleVpnAppAction(formData: FormData): Promise<Result> {
+  await requireAdmin();
+  const id = String(formData.get('id') ?? '');
+  const active = String(formData.get('active') ?? '') === 'true';
+  const supabase = getServiceSupabaseClient();
+  const { error } = await supabase.from('vpn_apps').update({ is_active: active }).eq('id', id);
+  if (error) return { ok: false, error: error.message };
+  refreshApps();
+  return { ok: true };
+}
+
+export async function moveVpnAppAction(formData: FormData): Promise<Result> {
+  await requireAdmin();
+  const id = String(formData.get('id') ?? '');
+  const dir = String(formData.get('dir') ?? '') === 'up' ? -1 : 1;
+  const { apps } = await listVpnApps({ all: true });
+  const i = apps.findIndex((a) => a.id === id);
+  const j = i + dir;
+  if (i < 0 || j < 0 || j >= apps.length) return { ok: true };
+  const supabase = getServiceSupabaseClient();
+  // Renumber everyone so positions are always clean, then swap the two.
+  const order = apps.map((a) => a.id);
+  [order[i], order[j]] = [order[j], order[i]];
+  for (let k = 0; k < order.length; k++) {
+    await supabase.from('vpn_apps').update({ position: k + 1 }).eq('id', order[k]);
+  }
+  refreshApps();
+  return { ok: true };
 }

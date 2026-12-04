@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation';
 import { VpnSlides, WorksInApps } from '@/components/VpnSlides';
+import { listVpnApps } from '@/lib/vpnApps';
 import Link from 'next/link';
 import { getProductBySlug } from '@/lib/catalog';
 import { InsufficientFundsModal } from '@/components/InsufficientFundsModal';
@@ -48,6 +49,7 @@ export default async function ProductPage({
 
   // outline-vpn stock is per country (admin switch + working server), not inventory.
   const isOutlineVpn = product.slug === 'outline-vpn';
+  const vpnApps = isOutlineVpn ? (await listVpnApps()).apps : [];
   const canPurchase =
     hasVariants &&
     (isOutlineVpn ? product.isInStock : isManual || (isInstant && product.isInStock));
@@ -189,7 +191,7 @@ export default async function ProductPage({
           </section>
         )}
 
-        {isOutlineVpn && <WorksInApps />}
+        {isOutlineVpn && <WorksInApps apps={vpnApps} />}
 
         {/* ── Purchase card (plan select + buy) ── */}
         <section className="rounded-2xl border border-slate-800 bg-slate-950 px-5 py-5 shadow-lg shadow-black/40">

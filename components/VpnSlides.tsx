@@ -126,85 +126,51 @@ export function VpnSlides({
   );
 }
 
-const STEPS: Record<string, { title: string; steps: string[]; en: string }> = {
-  Outline: {
-    title: 'Outline',
-    steps: [
-      'ဝယ်ပြီးရင် Key page မှာ Outline key ကို Copy ကူးပါ။',
-      'Outline app ဖွင့် → + ကိုနှိပ်ပြီး Key ကို ထည့်ပါ။',
-      'Connect ကို နှိပ်ပါ။ Server ပြောင်းရင်လည်း Key အသစ် ပြန်ထည့်စရာ မလိုပါ။',
-    ],
-    en: 'Copy the Outline key, add it in the Outline app with +, then Connect.',
-  },
-  Hiddify: {
-    title: 'Hiddify',
-    steps: [
-      'ဝယ်ပြီးရင် Key page မှာ "Hiddify / V2Box link" ကို Copy ကူးပါ။',
-      'Hiddify ဖွင့် → + → "Add from clipboard" ကို နှိပ်ပါ။ (သို့) Key page က "Open in Hiddify" ကို တိုက်ရိုက်နှိပ်ပါ။',
-      'Connect ကို နှိပ်ပါ။ Server ပြောင်းရင်လည်း အလိုအလျောက် Update ဖြစ်ပါတယ်။',
-    ],
-    en: 'Copy the Hiddify / V2Box link, add it in Hiddify from the clipboard (or tap Open in Hiddify), then Connect.',
-  },
-  V2Box: {
-    title: 'V2Box',
-    steps: [
-      'ဝယ်ပြီးရင် Key page မှာ "Hiddify / V2Box link" ကို Copy ကူးပါ။',
-      'V2Box ဖွင့် → Subscription (သို့) Config ထဲက + ကိုနှိပ်ပြီး Link ကို ထည့်ပါ။',
-      'Server ကိုရွေးပြီး Connect ကို နှိပ်ပါ။',
-    ],
-    en: 'Copy the Hiddify / V2Box link, add it in V2Box with +, pick the server and Connect.',
-  },
-  Others: {
-    title: 'Others',
-    steps: [
-      'v2rayNG, Streisand, Shadowrocket စတဲ့ App တွေမှာလည်း သုံးလို့ရပါတယ်။',
-      '"Hiddify / V2Box link" ကို Copy ကူးပြီး App ထဲမှာ Subscription အနေနဲ့ ထည့်ပါ။',
-      'Server ကိုရွေးပြီး Connect ကို နှိပ်ပါ။',
-    ],
-    en: 'Other Shadowsocks apps: add the Hiddify / V2Box link as a subscription.',
-  },
-};
-
-export function WorksInApps() {
-  const tabs = Object.keys(STEPS);
-  const [tab, setTab] = useState('Hiddify');
-  const s = STEPS[tab];
+/** Product page: the apps a key works in (list edited in /admin/vpn). */
+export function WorksInApps({ apps }: { apps: { id: string; name: string; platforms: string | null; logo_url: string | null }[] }) {
+  if (!apps.length) return null;
   return (
-    <section className="space-y-3 rounded-2xl border border-slate-800 bg-slate-950 px-5 py-5">
+    <section className="space-y-3.5 rounded-2xl border border-slate-800 bg-slate-950 px-5 py-5">
       <div>
         <h2 className="text-[15px] font-semibold text-slate-50">Works in these apps</h2>
-        <p className="mt-0.5 text-xs text-slate-400">ဝယ်ပြီးရင် ကြိုက်တဲ့ App မှာ သုံးလို့ရပါတယ်</p>
+        <p className="mt-0.5 text-xs text-slate-400">Key တစ်ခုတည်းနဲ့ ဒီ App တွေအားလုံးမှာ သုံးလို့ရပါတယ်</p>
       </div>
-      <div role="tablist" aria-label="Apps" className="grid grid-cols-4 gap-1 rounded-xl border border-slate-800 bg-slate-900 p-1">
-        {tabs.map((t) => (
-          <button
-            key={t}
-            type="button"
-            role="tab"
-            aria-selected={tab === t}
-            onClick={() => setTab(t)}
-            className={`min-h-[38px] rounded-lg text-xs font-semibold transition ${
-              tab === t ? 'bg-teal-500 text-teal-950' : 'text-slate-300 hover:bg-slate-800'
-            }`}
-          >
-            {t}
-          </button>
-        ))}
-      </div>
-      <ol className="space-y-2.5" role="tabpanel">
-        {s.steps.map((step, k) => (
-          <li key={k} className="flex items-start gap-2.5">
-            <span className="flex h-[22px] w-[22px] flex-none items-center justify-center rounded-full bg-teal-500/20 text-[11px] font-bold text-teal-300">
-              {k + 1}
+      <ul className="grid grid-cols-2 gap-2">
+        {apps.map((a) => (
+          <li key={a.id} className="flex items-center gap-2.5 rounded-xl border border-slate-800 bg-slate-900 p-2.5">
+            <AppIcon name={a.name} logoUrl={a.logo_url} />
+            <span className="min-w-0">
+              <span className="block truncate text-[13px] font-semibold text-slate-100">{a.name}</span>
+              {a.platforms && <span className="block truncate text-[10.5px] text-slate-500">{a.platforms}</span>}
             </span>
-            <span className="text-[12.5px] leading-relaxed text-slate-300">{step}</span>
           </li>
         ))}
-      </ol>
-      <p className="text-[11px] leading-relaxed text-slate-500">{s.en}</p>
-      <p className="rounded-xl bg-slate-500/10 px-3 py-2 text-[11px] leading-relaxed text-slate-400">
-        Data နဲ့ သက်တမ်းက App ဘယ်ဟာသုံးသုံး အတူတူပါပဲ။ Same data and days in every app.
+      </ul>
+      <p className="text-[11px] leading-relaxed text-slate-500">
+        ဝယ်ပြီးရင် Key page မှာ Outline key နဲ့ Hiddify / V2Box link ကို Copy ကူးနိုင်ပါတယ်။
       </p>
     </section>
+  );
+}
+
+function AppIcon({ name, logoUrl }: { name: string; logoUrl: string | null }) {
+  const [broken, setBroken] = useState(false);
+  if (logoUrl && !broken) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        src={logoUrl}
+        alt=""
+        loading="lazy"
+        referrerPolicy="no-referrer"
+        onError={() => setBroken(true)}
+        className="h-[34px] w-[34px] flex-none rounded-[10px] object-cover"
+      />
+    );
+  }
+  return (
+    <span aria-hidden="true" className="flex h-[34px] w-[34px] flex-none items-center justify-center rounded-[10px] bg-slate-500/15 text-sm font-extrabold text-slate-200">
+      {name.trim().charAt(0) || '?'}
+    </span>
   );
 }

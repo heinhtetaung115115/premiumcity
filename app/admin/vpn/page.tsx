@@ -5,6 +5,8 @@ import { keyLabel, nameFromNote, dynamicKeyFor, fixWholePlanNames, getVpnStock, 
 import { COUNTRIES, countryName, flag, hiddenServerIds, listCountryPlans } from '@/lib/vpnCatalog';
 import { listGroups, groupKeyStats, groupLinkFor } from '@/lib/vpnGroups';
 import { BusinessGroupsPanel, type GroupRow } from './BusinessGroups';
+import { VpnAppsPanel } from './VpnAppsPanel';
+import { listVpnApps } from '@/lib/vpnApps';
 import { CountriesPanel, HideServerButton, UnhideServerButton, type CountryView } from './CountryPlans';
 import {
   addServerAction,
@@ -17,6 +19,10 @@ import {
   revokeAction,
   renameKeyAction,
   createGroupAction,
+  addVpnAppAction,
+  updateVpnAppAction,
+  toggleVpnAppAction,
+  moveVpnAppAction,
   fillGroupAction,
   renewGroupAction,
   setVpnStockAction,
@@ -95,6 +101,8 @@ export default async function AdminVpnPage({ searchParams }: PageProps) {
     if (k.subscription_id) keyBySub[k.subscription_id] = k;
     if (k.vpn_server_id) countByServer[k.vpn_server_id] = (countByServer[k.vpn_server_id] ?? 0) + 1;
   }
+
+  const vpnAppsAll = await listVpnApps({ all: true });
 
   // Business groups (their keys live on the partner page, not in the list below)
   let groupsReady = false;
@@ -359,6 +367,18 @@ export default async function AdminVpnPage({ searchParams }: PageProps) {
             </div>
           </details>
         )}
+      </section>
+
+      {/* Apps list on the product page */}
+      <section className="space-y-3">
+        <div>
+          <h2 className="text-lg font-semibold text-slate-100">Works in these apps</h2>
+        </div>
+        <VpnAppsPanel
+          apps={vpnAppsAll.apps}
+          ready={vpnAppsAll.ready}
+          actions={{ add: addVpnAppAction, update: updateVpnAppAction, toggle: toggleVpnAppAction, move: moveVpnAppAction }}
+        />
       </section>
 
       {/* Business groups */}

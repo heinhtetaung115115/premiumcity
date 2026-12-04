@@ -1,4 +1,5 @@
 import { notFound } from 'next/navigation';
+import { VpnSlides, WorksInApps } from '@/components/VpnSlides';
 import Link from 'next/link';
 import { getProductBySlug } from '@/lib/catalog';
 import { InsufficientFundsModal } from '@/components/InsufficientFundsModal';
@@ -80,7 +81,9 @@ export default async function ProductPage({
         <section className="overflow-hidden rounded-2xl border border-slate-800 bg-slate-950">
           {/* Product photo */}
           <div className="relative aspect-[16/10] w-full overflow-hidden bg-slate-800/40">
-            {(product as any).imageUrl ? (
+            {isOutlineVpn ? (
+              <VpnSlides imageUrl={(product as any).imageUrl} alt={product.name} wide dim={!product.isInStock} />
+            ) : (product as any).imageUrl ? (
               <img
                 src={(product as any).imageUrl}
                 alt={product.name}
@@ -185,6 +188,8 @@ export default async function ProductPage({
             <p className="text-sm text-slate-300">{product.deliveryNote}</p>
           </section>
         )}
+
+        {isOutlineVpn && <WorksInApps />}
 
         {/* ── Purchase card (plan select + buy) ── */}
         <section className="rounded-2xl border border-slate-800 bg-slate-950 px-5 py-5 shadow-lg shadow-black/40">

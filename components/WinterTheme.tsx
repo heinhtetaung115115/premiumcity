@@ -219,26 +219,46 @@ function yangonNow() {
 }
 
 export function NewYearBanner() {
-  const [year, setYear] = useState<number | null>(null);
+  // 1–26 Dec: Merry Christmas. 27 Dec – 15 Jan: Happy New Year. (Yangon time)
+  const [greeting, setGreeting] = useState<{ kind: 'christmas' | 'newyear'; year: number } | null>(null);
 
   useEffect(() => {
     if (!WINTER_THEME_ENABLED) return;
     const now = yangonNow();
     const m = now.getUTCMonth(); // 0 = Jan, 11 = Dec
     const d = now.getUTCDate();
-    if (m === 11) setYear(now.getUTCFullYear() + 1);
-    else if (m === 0 && d <= 15) setYear(now.getUTCFullYear());
+    const y = now.getUTCFullYear();
+    if (m === 11 && d <= 26) setGreeting({ kind: 'christmas', year: y });
+    else if (m === 11) setGreeting({ kind: 'newyear', year: y + 1 });
+    else if (m === 0 && d <= 15) setGreeting({ kind: 'newyear', year: y });
   }, []);
 
-  if (!year) return null;
+  if (!greeting) return null;
+  const christmas = greeting.kind === 'christmas';
   return (
-    <div className="mb-6 flex items-center gap-3 rounded-2xl border border-sky-300/25 bg-gradient-to-r from-sky-500/[0.12] to-emerald-500/10 px-3.5 py-3">
-      <svg aria-hidden="true" className="h-7 w-7 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="#7dd3fc" strokeWidth="1.6" strokeLinecap="round">
-        <path d="M12 2v20M3.3 7l17.4 10M20.7 7L3.3 17M9 3.5l3 2.5 3-2.5M9 20.5l3-2.5 3 2.5" />
-      </svg>
+    <div
+      className={`mb-6 flex items-center gap-3 rounded-2xl border px-3.5 py-3 ${
+        christmas
+          ? 'border-emerald-300/25 bg-gradient-to-r from-emerald-500/[0.12] to-rose-500/10'
+          : 'border-sky-300/25 bg-gradient-to-r from-sky-500/[0.12] to-emerald-500/10'
+      }`}
+    >
+      {christmas ? (
+        <svg aria-hidden="true" className="h-7 w-7 flex-shrink-0" viewBox="0 0 24 24" fill="none" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M12 2.5l1 2 2 .3-1.5 1.4.4 2L12 7.2 10.1 8.2l.4-2L9 4.8l2-.3z" stroke="#fcd34d" />
+          <path d="M12 8.5L7.5 14h2.5L6 19h12l-4-5h2.5z" stroke="#6ee7b7" />
+          <path d="M12 19v2.5" stroke="#fda4af" />
+        </svg>
+      ) : (
+        <svg aria-hidden="true" className="h-7 w-7 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="#7dd3fc" strokeWidth="1.6" strokeLinecap="round">
+          <path d="M12 2v20M3.3 7l17.4 10M20.7 7L3.3 17M9 3.5l3 2.5 3-2.5M9 20.5l3-2.5 3 2.5" />
+        </svg>
+      )}
       <div>
-        <p className="text-sm font-semibold text-slate-50">Happy New Year {year}</p>
-        <p className="mt-0.5 text-xs text-slate-400">ပျော်ရွှင်ဖွယ် နှစ်သစ်ဖြစ်ပါစေ</p>
+        <p className="text-sm font-semibold text-slate-50">{christmas ? 'Merry Christmas' : `Happy New Year ${greeting.year}`}</p>
+        <p className="mt-0.5 text-xs text-slate-400">
+          {christmas ? 'ပျော်ရွှင်ဖွယ် ခရစ္စမတ်ဖြစ်ပါစေ' : 'ပျော်ရွှင်ဖွယ် နှစ်သစ်ဖြစ်ပါစေ'}
+        </p>
       </div>
     </div>
   );

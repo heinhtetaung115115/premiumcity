@@ -156,34 +156,67 @@ export function VpnSlideName({ name, channel = 'default' }: { name: string; chan
   );
 }
 
-/** Product page: the apps a key works in (list edited in /admin/vpn). */
+/** Product page: one line of app logos ("Works in O H V +4 more"); tap to see all. */
 export function WorksInApps({ apps }: { apps: { id: string; name: string; platforms: string | null; logo_url: string | null }[] }) {
+  const [open, setOpen] = useState(false);
   if (!apps.length) return null;
+  const first = apps.slice(0, 3);
+  const more = apps.length - first.length;
   return (
-    <section className="space-y-3.5 rounded-2xl border border-slate-800 bg-slate-950 px-5 py-5">
-      <div>
-        <h2 className="text-[15px] font-semibold text-slate-50">Works in these apps</h2>
-        <p className="mt-0.5 text-xs text-slate-400">Key တစ်ခုတည်းနဲ့ ဒီ App တွေအားလုံးမှာ သုံးလို့ရပါတယ်</p>
-      </div>
-      <ul className="grid grid-cols-2 gap-2">
-        {apps.map((a) => (
-          <li key={a.id} className="flex items-center gap-2.5 rounded-xl border border-slate-800 bg-slate-900 p-2.5">
-            <AppIcon name={a.name} logoUrl={a.logo_url} />
-            <span className="min-w-0">
-              <span className="block truncate text-[13px] font-semibold text-slate-100">{a.name}</span>
-              {a.platforms && <span className="block truncate text-[10.5px] text-slate-500">{a.platforms}</span>}
-            </span>
-          </li>
-        ))}
-      </ul>
-      <p className="text-[11px] leading-relaxed text-slate-500">
-        ဝယ်ပြီးရင် Key page မှာ Outline key နဲ့ Hiddify / V2Box link ကို Copy ကူးနိုင်ပါတယ်။
-      </p>
+    <section className="overflow-hidden rounded-2xl border border-slate-800 bg-slate-950">
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
+        className="flex w-full items-center gap-2.5 px-4 py-3 text-left hover:bg-slate-900/60"
+      >
+        <span className="text-xs text-slate-400">{open ? 'Works in these apps' : 'Works in'}</span>
+        {!open && (
+          <span className="flex">
+            {first.map((a, k) => (
+              <span key={a.id} className={`rounded-[9px] ring-2 ring-slate-950 ${k ? '-ml-1.5' : ''}`}>
+                <AppIcon name={a.name} logoUrl={a.logo_url} size={24} />
+              </span>
+            ))}
+          </span>
+        )}
+        <span className="flex-1 text-xs font-semibold text-slate-200">{!open && more > 0 ? `+${more} more` : ''}</span>
+        <svg
+          className={`h-3.5 w-3.5 text-slate-400 transition-transform ${open ? 'rotate-180' : ''}`}
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.4"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <path d="m6 9 6 6 6-6" />
+        </svg>
+      </button>
+      {open && (
+        <div className="space-y-2.5 px-4 pb-4">
+          <ul className="grid grid-cols-2 gap-1.5">
+            {apps.map((a) => (
+              <li key={a.id} className="flex items-center gap-2 rounded-xl bg-slate-900 p-2">
+                <AppIcon name={a.name} logoUrl={a.logo_url} size={28} />
+                <span className="min-w-0">
+                  <span className="block truncate text-[12.5px] font-semibold text-slate-100">{a.name}</span>
+                  {a.platforms && <span className="block truncate text-[10px] text-slate-500">{a.platforms}</span>}
+                </span>
+              </li>
+            ))}
+          </ul>
+          <p className="text-[11px] leading-relaxed text-slate-500">
+            Key တစ်ခုတည်းနဲ့ ဒီ App တွေအားလုံးမှာ သုံးလို့ရပါတယ်။ Key page မှာ Outline key နဲ့ Hiddify / V2Box link ကို Copy ကူးနိုင်ပါတယ်။
+          </p>
+        </div>
+      )}
     </section>
   );
 }
 
-function AppIcon({ name, logoUrl }: { name: string; logoUrl: string | null }) {
+function AppIcon({ name, logoUrl, size = 34 }: { name: string; logoUrl: string | null; size?: number }) {
   const [broken, setBroken] = useState(false);
   if (logoUrl && !broken) {
     return (
@@ -194,12 +227,17 @@ function AppIcon({ name, logoUrl }: { name: string; logoUrl: string | null }) {
         loading="lazy"
         referrerPolicy="no-referrer"
         onError={() => setBroken(true)}
-        className="h-[34px] w-[34px] flex-none rounded-[10px] object-cover"
+        className="flex-none rounded-[9px] object-cover"
+        style={{ width: size, height: size }}
       />
     );
   }
   return (
-    <span aria-hidden="true" className="flex h-[34px] w-[34px] flex-none items-center justify-center rounded-[10px] bg-slate-500/15 text-sm font-extrabold text-slate-200">
+    <span
+      aria-hidden="true"
+      className="flex flex-none items-center justify-center rounded-[9px] bg-slate-700 text-[11px] font-extrabold text-slate-100"
+      style={{ width: size, height: size }}
+    >
       {name.trim().charAt(0) || '?'}
     </span>
   );

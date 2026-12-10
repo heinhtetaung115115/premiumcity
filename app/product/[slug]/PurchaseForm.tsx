@@ -2,7 +2,7 @@
 
 import { useFormStatus } from 'react-dom';
 import OrderProcessingOverlay from '@/components/OrderProcessingOverlay';
-import { useMemo, useState, useEffect } from 'react';
+import { useMemo, useState, useEffect, useRef } from 'react';
 import { purchaseProductAction } from './actions';
 import { NotifyMe, useStockAlerts } from './NotifyMe';
 
@@ -156,6 +156,8 @@ function PurchaseFormInner({
     planLabel: string;
     price: number;
     name: string;
+    gbPerMonth: number | null;
+    days: number | null;
   };
 
   const vpnVariants: VpnVariantInfo[] = useMemo(() => {
@@ -176,6 +178,8 @@ function PurchaseFormInner({
         planLabel,
         price: Number(variant.price ?? 0),
         name: fullName,
+        gbPerMonth: variant.vpnGbPerMonth ?? null,
+        days: variant.vpnDays ?? null,
       };
     });
   }, [isOutlineVpn, product?.variants]);
@@ -207,9 +211,9 @@ function PurchaseFormInner({
   // Plan options depend on selectedCountry
   const planOptions = useMemo(() => {
     if (!isOutlineVpn || !selectedCountry) return [];
-    const candidates = vpnVariants.filter(
-      (v) => v.countryCode === selectedCountry
-    );
+    const candidates = vpnVariants
+      .filter((v) => v.countryCode === selectedCountry)
+      .sort((a, b) => (a.days ?? 0) - (b.days ?? 0) || a.price - b.price);
     return Array.from(new Set(candidates.map((v) => v.planLabel)));
   }, [isOutlineVpn, selectedCountry, vpnVariants]);
 
@@ -247,6 +251,20 @@ function PurchaseFormInner({
   }, [isOutlineVpn, vpnVariants, selectedCountry, selectedPlan]);
 
   const selectedVpnPrice = selectedVpnVariant?.price ?? 0;
+
+  // Sticky Buy bar on phones: shown while the main Buy button is off screen.
+  const buyRef = useRef<HTMLButtonElement>(null);
+  const [showStickyBuy, setShowStickyBuy] = useState(false);
+  useEffect(() => {
+    if (!isOutlineVpn || !buyRef.current || typeof IntersectionObserver === 'undefined') return;
+    const el = buyRef.current;
+    const io = new IntersectionObserver(([e]) => {
+      // Only after the button has scrolled up past the top, not before reaching it.
+      setShowStickyBuy(!e.isIntersecting && e.boundingClientRect.top < 0);
+    });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [isOutlineVpn]);
 
   // === Non-VPN (normal) variants: pre-calc per-variant stock for INSTANT products ===
   type AnyVariant = {
@@ -332,7 +350,14 @@ function PurchaseFormInner({
   }, [preferredVariantId]);
 
   const selectedPlanForButton: { name: string; price: number } | null = (() => {
-    if (isOutlineVpn || !Array.isArray(product?.variants)) return null;
+    if (isOutlineVpn) {
+      if (!selectedVpnVariant) return null;
+      const d = selectedVpnVariant.days;
+      const m = d ? Math.max(1, Math.round(d / 30)) : null;
+      const len = d ? (d % 30 === 0 ? `${m} Month${m! > 1 ? 's' : ''}` : `${d} Days`) : selectedVpnVariant.planLabel;
+      return { name: `${flagForCountry(selectedVpnVariant.countryCode)} ${len}`, price: selectedVpnVariant.price };
+    }
+    if (!Array.isArray(product?.variants)) return null;
     const v = (product.variants as any[]).find((x) => String(x.id) === selectedVariantId);
     return v ? { name: String(v.name), price: Number(v.price) } : null;
   })();
@@ -402,57 +427,105 @@ function PurchaseFormInner({
       <div className="space-y-3">
         {isOutlineVpn ? (
           <>
-            {/* COUNTRY SELECT */}
-            <div className="space-y-1">
-              <label className="text-xs uppercase text-slate-400">
-                Choose country
-              </label>
-              <select
-                className="mt-1 w-full rounded-lg border border-slate-800 bg-slate-950 px-3 py-2 text-sm text-slate-100 focus:border-emerald-400 focus:outline-none"
-                value={selectedCountry}
-                onChange={(e) => {
-                  setSelectedCountry(e.target.value);
-                  setSelectedPlan(''); // let effect pick default for new country
-                }}
-              >
+            {/* COUNTRY TILES */}
+            <div className="space-y-2.5">
+              <p className="text-[15px] font-semibold text-slate-50">Choose country</p>
+              <div role="radiogroup" aria-label="Country" className="grid grid-cols-3 gap-2">
                 {countryOptions.map((code) => {
                   const label = COUNTRY_LABELS[code] ?? code;
+                  const ok = countryInStock(code);
+                  const on = ok && selectedCountry === code;
                   return (
-                    <option key={code} value={code} disabled={!countryInStock(code)}>
-                      {flagForCountry(code)} {label}
-                      {countryInStock(code) ? '' : ' — Out of stock'}
-                    </option>
+                    <button
+                      key={code}
+                      type="button"
+                      role="radio"
+                      aria-checked={on}
+                      disabled={!ok}
+                      onClick={() => {
+                        setSelectedCountry(code);
+                        setSelectedPlan(''); // let effect pick default for new country
+                      }}
+                      className={`relative flex min-h-[78px] flex-col items-center justify-center gap-1 rounded-2xl px-1 py-2.5 transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-400 ${
+                        on
+                          ? 'border-2 border-emerald-500 bg-emerald-500/10'
+                          : ok
+                            ? 'border border-slate-800 bg-slate-900 hover:border-slate-600'
+                            : 'cursor-not-allowed border border-dashed border-slate-700'
+                      }`}
+                    >
+                      {on && (
+                        <span className="absolute right-1.5 top-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-emerald-500 text-emerald-950">
+                          <svg className="h-2.5 w-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                            <path d="M20 6 9 17l-5-5" />
+                          </svg>
+                        </span>
+                      )}
+                      <span className={`text-[28px] leading-none ${ok ? '' : 'opacity-45 grayscale'}`} aria-hidden="true">
+                        {flagForCountry(code)}
+                      </span>
+                      <span className={`text-[12.5px] font-semibold ${on ? 'text-white' : ok ? 'text-slate-200' : 'text-slate-500'}`}>
+                        {label}
+                      </span>
+                      {!ok && <span className="text-[9.5px] font-semibold text-red-400">Out of stock</span>}
+                    </button>
                   );
                 })}
-              </select>
+              </div>
             </div>
 
-            {/* PLAN SELECT */}
-            <div className="space-y-1">
-              <label className="text-xs uppercase text-slate-400">
-                Choose data plan
-              </label>
-              <select
-                className="mt-1 w-full rounded-lg border border-slate-800 bg-slate-950 px-3 py-2 text-sm text-slate-100 focus:border-emerald-400 focus:outline-none"
-                value={selectedPlan}
-                onChange={(e) => setSelectedPlan(e.target.value)}
-              >
-                {planOptions.map((label) => (
-                  <option key={label} value={label}>
-                    {label}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            {/* Price display */}
-            {selectedVpnVariant && (
-              <p className="text-xs text-slate-400">
-                Price{' '}
-                <span className="font-semibold text-emerald-300">
-                  {formatKS(selectedVpnPrice)}
-                </span>
-              </p>
+            {/* PLAN LIST */}
+            {planOptions.length > 0 && (
+              <div className="space-y-2">
+                <p className="text-[15px] font-semibold text-slate-50">Choose plan</p>
+                <div role="radiogroup" aria-label="Plan" className="overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/70">
+                  {planOptions.map((label, idx) => {
+                    const v = vpnVariants.find((x) => x.countryCode === selectedCountry && x.planLabel === label);
+                    if (!v) return null;
+                    const on = selectedPlan === label;
+                    const months = v.days ? Math.max(1, Math.round(v.days / 30)) : null;
+                    const lengthText = v.days
+                      ? v.days % 30 === 0
+                        ? `${months} Month${months! > 1 ? 's' : ''}`
+                        : `${v.days} Days`
+                      : label;
+                    const gbText =
+                      v.gbPerMonth != null && months
+                        ? v.gbPerMonth > 0
+                          ? `${(v.gbPerMonth * months).toLocaleString()} GB${months > 1 ? ' in total' : ''}`
+                          : 'Unlimited data'
+                        : v.days
+                          ? label
+                          : null;
+                    return (
+                      <button
+                        key={label}
+                        type="button"
+                        role="radio"
+                        aria-checked={on}
+                        onClick={() => setSelectedPlan(label)}
+                        className={`flex w-full items-center gap-3 px-3.5 py-3 text-left transition focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-emerald-400 ${
+                          idx === planOptions.length - 1 ? '' : 'border-b border-slate-800'
+                        } ${on ? 'bg-emerald-500/10 shadow-[inset_3px_0_0_#10b981]' : 'hover:bg-slate-800/40'}`}
+                      >
+                        <span
+                          aria-hidden="true"
+                          className={`h-[18px] w-[18px] flex-none rounded-full transition ${
+                            on ? 'border-[5px] border-emerald-500 bg-emerald-950' : 'border-2 border-slate-600'
+                          }`}
+                        />
+                        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                          <span className={`text-sm font-semibold ${on ? 'text-white' : 'text-slate-100'}`}>{lengthText}</span>
+                          {gbText && <span className={`text-[11px] ${on ? 'text-slate-400' : 'text-slate-500'}`}>{gbText}</span>}
+                        </span>
+                        <span className={`flex-none text-[15px] font-bold tabular-nums ${on ? 'text-emerald-300' : 'text-slate-50'}`}>
+                          {formatKS(v.price)}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
             )}
           </>
         ) : (
@@ -631,6 +704,7 @@ function PurchaseFormInner({
 
       {/* CTA – disabled while pending or cannot purchase */}
       <button
+        ref={buyRef}
         type="submit"
         disabled={
           !product.isInStock ||
@@ -652,6 +726,29 @@ function PurchaseFormInner({
       <p className="text-[11px] text-slate-500">
         Payment is deducted from your PremiumCity wallet balance.
       </p>
+
+      {/* Phones: Buy bar that appears once the main button has scrolled away */}
+      {isOutlineVpn && showStickyBuy && product.isInStock && selectedPlanForButton && (
+        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-800 bg-slate-950/95 px-4 pb-[max(14px,env(safe-area-inset-bottom))] pt-2.5 backdrop-blur sm:hidden">
+          <div className="mx-auto flex max-w-md items-center gap-3">
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-[11px] text-slate-400">
+                {flagForCountry(selectedVpnVariant?.countryCode ?? '')} {COUNTRY_LABELS[selectedVpnVariant?.countryCode ?? ''] ?? ''}
+                {' · '}
+                {selectedPlanForButton.name.replace(/^\S+\s/, '')}
+              </p>
+              <p className="text-[17px] font-bold tabular-nums text-white">{formatKS(selectedPlanForButton.price)}</p>
+            </div>
+            <button
+              type="submit"
+              disabled={pending || (!!selectedCountry && !countryInStock(selectedCountry))}
+              className="min-h-[46px] rounded-xl bg-emerald-500 px-7 text-[15px] font-bold text-emerald-950 hover:bg-emerald-400 disabled:opacity-60"
+            >
+              {pending ? '…' : 'Buy'}
+            </button>
+          </div>
+        </div>
+      )}
     </>
   );
 }

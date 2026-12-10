@@ -33,6 +33,10 @@ type VariantRow = {
   position: number | null;
   created_at?: string | null;
   vpn_country?: string | null;
+  vpn_plan_id?: string | null;
+  // Filled only on the product page for VPN plans (from vpn_plans)
+  vpn_gb_per_month?: number | null;
+  vpn_days?: number | null;
   // Filled only on product page: how many unused inventory_items exist for this variant
   availableInventoryCount?: number;
 };
@@ -52,6 +56,8 @@ function mapVariant(row: VariantRow) {
     isActive: row.is_active,
     position: row.position ?? 0,
     vpnCountry: row.vpn_country ? String(row.vpn_country).toUpperCase() : null,
+    vpnGbPerMonth: row.vpn_gb_per_month ?? null,
+    vpnDays: row.vpn_days ?? null,
     // expose for UI (checkout) – 0 if undefined
     availableInventoryCount: row.availableInventoryCount ?? 0,
   };
@@ -514,12 +520,36 @@ export async function getProductBySlug(slug: string) {
       is_active,
       position,
       created_at,
-      vpn_country
+      vpn_country,
+      vpn_plan_id
     `
     )
     .eq('product_id', productRow.id);
 
   if (varError) throw varError;
+
+  // VPN plans: data per month + length, so the page can show "3 Months · 600 GB".
+  const planIds = Array.from(
+    new Set(((variantRows ?? []) as VariantRow[]).map((v) => v.vpn_plan_id).filter(Boolean))
+  ) as string[];
+  if (planIds.length) {
+    try {
+      const { data: plans } = await supabase
+        .from('vpn_plans')
+        .select('id,data_limit_bytes,duration_days')
+        .in('id', planIds);
+      const byId: Record<string, any> = {};
+      for (const p of (plans ?? []) as any[]) byId[String(p.id)] = p;
+      for (const v of (variantRows ?? []) as VariantRow[]) {
+        const p = v.vpn_plan_id ? byId[String(v.vpn_plan_id)] : null;
+        if (!p) continue;
+        v.vpn_gb_per_month = Math.round(Number(p.data_limit_bytes || 0) / 1_000_000_000);
+        v.vpn_days = Number(p.duration_days) || null;
+      }
+    } catch {
+      /* page still works with plan names only */
+    }
+  }
 
   const activeVariants = sortVariantsForDisplay(
     ((variantRows ?? []) as VariantRow[]).filter((v) => v.is_active)

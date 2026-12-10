@@ -191,8 +191,6 @@ export default async function ProductPage({
           </section>
         )}
 
-        {isOutlineVpn && <WorksInApps apps={vpnApps} />}
-
         {/* ── Purchase card (plan select + buy) ── */}
         <section className="rounded-2xl border border-slate-800 bg-slate-950 px-5 py-5 shadow-lg shadow-black/40">
           <PurchaseForm
@@ -204,6 +202,8 @@ export default async function ProductPage({
             otherErrorMessage={otherErrorMessage}
           />
         </section>
+
+        {isOutlineVpn && <WorksInApps apps={vpnApps} />}
       </div>
     </main>
   );

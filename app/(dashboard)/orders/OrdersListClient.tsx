@@ -1,7 +1,7 @@
 'use client';
 
 import ManualOrderWaiting from './ManualOrderWaiting';
-import { ExpressVpnGuide } from './ExpressVpnGuide';
+import { ExpressVpnGuide, expressPlatform } from './ExpressVpnGuide';
 import { ExpressOtpPanel } from './ExpressOtpPanel';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
@@ -666,7 +666,7 @@ export function OrdersListClient({ orders, page = 1, totalPages = 1, total = 0 }
                                   <CredentialsBlock credentials={credentials} />
                                   {isExpress && (
                                     <ExpressVpnGuide
-                                      hasCode={credentials.some((c: any) => c && c.activationCode)}
+                                      platform={expressPlatform(`${productName} ${variantName ?? ''}`)}
                                     />
                                   )}
                                 </>

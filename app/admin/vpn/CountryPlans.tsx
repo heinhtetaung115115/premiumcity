@@ -14,6 +14,7 @@ export type PlanView = {
   isActive: boolean;
   gbPerMonth: number;
   durationDays: number;
+  compareAt?: number | null;
 };
 
 export type CountryView = {
@@ -73,7 +74,7 @@ function PlanFields({ plan }: { plan?: PlanView }) {
 
   return (
     <>
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
         <label className="block">
           <span className="text-[10px] uppercase tracking-wide text-slate-500">GB per month</span>
           <input name="gbPerMonth" type="number" min={0} value={gb} onChange={(e) => setGb(e.target.value)} className={input} />
@@ -100,6 +101,10 @@ function PlanFields({ plan }: { plan?: PlanView }) {
         <label className="block">
           <span className="text-[10px] uppercase tracking-wide text-slate-500">Price (Ks)</span>
           <input name="price" inputMode="numeric" defaultValue={plan?.price ?? ''} placeholder="e.g. 4000" className={input} required />
+        </label>
+        <label className="block">
+          <span className="text-[10px] uppercase tracking-wide text-slate-500">Original (crossed)</span>
+          <input name="compareAtPrice" inputMode="numeric" defaultValue={plan?.compareAt ?? ''} placeholder="no discount" className={input} />
         </label>
         <label className="block">
           <span className="text-[10px] uppercase tracking-wide text-slate-500">Name (optional)</span>
@@ -155,7 +160,12 @@ function PlanItem({ plan, update, toggle }: { plan: PlanView; update: Action; to
           {total} · {lengthLabel(plan.durationDays)}
         </p>
       </div>
-      <p className="text-sm font-semibold tabular-nums text-emerald-300">{plan.price.toLocaleString()} Ks</p>
+      <p className="flex flex-col items-end text-sm font-semibold tabular-nums text-emerald-300">
+        {plan.compareAt ? (
+          <span className="text-[11px] font-normal text-slate-500 line-through decoration-rose-400">{plan.compareAt.toLocaleString()}</span>
+        ) : null}
+        {plan.price.toLocaleString()} Ks
+      </p>
       <button type="button" onClick={() => setEditing(true)} className="rounded-lg border border-slate-700 px-2 py-1 text-[11px] text-slate-300 hover:border-emerald-400">
         Edit
       </button>

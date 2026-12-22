@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { requireAdmin } from '@/lib/session';
 import { getServiceSupabaseClient } from '@/lib/supabase';
 import { keyLabel, nameFromNote, dynamicKeyFor, fixWholePlanNames, getVpnStock, isExpired, isWholePlanData, listServers, statusPageUrl, subscriptionLinkFor } from '@/lib/vpn';
-import { COUNTRIES, countryName, flag, hiddenServerIds, listCountryPlans } from '@/lib/vpnCatalog';
+import { COUNTRIES, countryName, flag, hiddenServerIds, listCountryPlans, planCompareAts } from '@/lib/vpnCatalog';
 import { listGroups, groupKeyStats, groupLinkFor } from '@/lib/vpnGroups';
 import { BusinessGroupsPanel, type GroupRow } from './BusinessGroups';
 import { VpnAppsPanel } from './VpnAppsPanel';
@@ -198,6 +198,7 @@ export default async function AdminVpnPage({ searchParams }: PageProps) {
     }
   }
   const planBlocks = Object.fromEntries(catalog.countries.map((c) => [c.code, c]));
+  const compareAts = await planCompareAts(catalog.countries.flatMap((c) => c.plans.map((p) => p.variantId)));
   const countryCodes = Array.from(
     new Set([...catalog.countries.map((c) => c.code), ...Object.keys(anyServers)]),
   ).sort((a, b) => {
@@ -217,6 +218,7 @@ export default async function AdminVpnPage({ searchParams }: PageProps) {
       isActive: p.isActive,
       gbPerMonth: p.gbPerMonth,
       durationDays: p.durationDays,
+      compareAt: compareAts[p.variantId] ?? null,
     })),
     serverCount: workingServers[code] ?? 0,
     manualInStock: stockByCountry[code]?.manualInStock ?? true,

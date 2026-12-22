@@ -11,6 +11,18 @@ type Category = {
   slug: string;
 };
 
+/** "HOT DEAL" pill on cards with at least one discounted plan. */
+function HotDealBadge() {
+  return (
+    <span className="absolute right-1.5 top-1.5 inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-orange-500 to-rose-600 py-[3px] pl-1.5 pr-2 text-[8px] font-extrabold tracking-wide text-white shadow-[0_4px_12px_rgba(244,63,94,.35)] sm:text-[10px]">
+      <svg className="h-2.5 w-2.5 sm:h-3 sm:w-3" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M12 2c1 3.5-1.5 5-1.5 7.5A2.5 2.5 0 0 0 13 12c1.4 0 2-1.2 2-2.5 2 1.6 3 3.8 3 6.1A6 6 0 0 1 6 15.6C6 10.8 10 8.6 12 2z" />
+      </svg>
+      HOT DEAL
+    </span>
+  );
+}
+
 type Variant = {
   id: string;
   name: string;
@@ -18,6 +30,7 @@ type Variant = {
   isDefault: boolean;
   isActive: boolean;
   position: number;
+  compareAtPrice?: number | null;
 };
 
 type Product = {
@@ -325,6 +338,7 @@ export function HomeClient({ categories, products, walletBalance, userName, avat
             const cheapest = sorted.length > 0 ? sorted[0] : null;
             const isInstant = product.productType === 'INSTANT';
             const isOutOfStock = product.isInStock === false;
+            const hasDeal = sorted.some((v) => v.compareAtPrice && v.compareAtPrice > v.price);
 
             return (
               <Link key={product.id} href={`/product/${product.slug}`} className="group relative block">
@@ -358,6 +372,7 @@ export function HomeClient({ categories, products, walletBalance, userName, avat
                       {isInstant ? <InstantIcon /> : <ManualIcon />}
                       <span className="hidden sm:inline">{isInstant ? 'Instant' : 'Manual'}</span>
                     </span>
+                    {hasDeal && !isOutOfStock && <HotDealBadge />}
                   </div>
 
                   {/* Info */}
@@ -379,8 +394,13 @@ export function HomeClient({ categories, products, walletBalance, userName, avat
                         ) : cheapest ? (
                           <>
                             <p className="text-[9px] text-slate-500 sm:text-[10px]">from</p>
-                            <p className="text-sm font-bold tracking-tight text-emerald-400 sm:text-base">
+                            <p className="flex flex-wrap items-baseline gap-x-1.5 text-sm font-bold tracking-tight text-emerald-400 sm:text-base">
                               {formatKS(cheapest.price)}
+                              {cheapest.compareAtPrice && cheapest.compareAtPrice > cheapest.price ? (
+                                <span className="text-[10px] font-medium text-slate-500 line-through decoration-rose-400 sm:text-[11px]">
+                                  {Number(cheapest.compareAtPrice).toLocaleString()}
+                                </span>
+                              ) : null}
                             </p>
                           </>
                         ) : (

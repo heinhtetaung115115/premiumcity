@@ -159,7 +159,7 @@ export async function addCountryPlan(input: {
   gbPerMonth: number;
   days: number;
   price: number;
-}): Promise<void> {
+}): Promise<string | null> {
   const supabase = getServiceSupabaseClient();
   const productId = await getOutlineProductId();
   if (!productId) throw new Error('The outline-vpn product was not found.');
@@ -178,17 +178,47 @@ export async function addCountryPlan(input: {
     .limit(1);
   const nextPos = Number(((existing ?? []) as any[])[0]?.position ?? 0) + 1;
 
-  const { error } = await supabase.from('product_variants').insert({
-    product_id: productId,
-    name: variantName(country, display),
-    price: Math.round(input.price),
-    is_default: false,
-    is_active: true,
-    position: nextPos,
-    vpn_country: country,
-    vpn_plan_id: planId,
-  });
+  const { data: created, error } = await supabase
+    .from('product_variants')
+    .insert({
+      product_id: productId,
+      name: variantName(country, display),
+      price: Math.round(input.price),
+      is_default: false,
+      is_active: true,
+      position: nextPos,
+      vpn_country: country,
+      vpn_plan_id: planId,
+    })
+    .select('id')
+    .maybeSingle();
   if (error) throw new Error(error.message);
+  return (created as any)?.id ? String((created as any).id) : null;
+}
+
+/** Crossed-out "original price" for a plan (null = no discount). */
+export async function setPlanCompareAt(variantId: string, value: number | null, price: number): Promise<void> {
+  if (value !== null && value <= price) throw new Error('Original price must be higher than the price (or leave it empty).');
+  const supabase = getServiceSupabaseClient();
+  const { error } = await supabase.from('product_variants').update({ compare_at_price: value }).eq('id', variantId);
+  if (error) {
+    throw new Error(/compare_at_price/.test(error.message) ? 'Run migration 0013_compare_at_price.sql in Supabase first.' : error.message);
+  }
+}
+
+/** Original prices for plans; empty if the column isn't there yet. */
+export async function planCompareAts(variantIds: string[]): Promise<Record<string, number>> {
+  const out: Record<string, number> = {};
+  if (!variantIds.length) return out;
+  try {
+    const supabase = getServiceSupabaseClient();
+    const { data, error } = await supabase.from('product_variants').select('id,compare_at_price').in('id', variantIds);
+    if (error) return out;
+    for (const r of (data ?? []) as any[]) if (r.compare_at_price != null) out[String(r.id)] = Number(r.compare_at_price);
+  } catch {
+    /* none */
+  }
+  return out;
 }
 
 /** Edit a plan. GB/length changes get a fresh vpn_plans row if the old one is shared. */

@@ -24,8 +24,9 @@ function mapVariant(row: any): ProductVariant {
     price: Number(row.price),
     isDefault: row.is_default,
     isActive: row.is_active,
-    position: row.position
-  };
+    position: row.position,
+    compareAtPrice: row.compare_at_price != null ? Number(row.compare_at_price) : null
+  } as ProductVariant;
 }
 
 function mapProduct(
@@ -419,7 +420,18 @@ export default async function AdminProductsPage({
                             step="0.01"
                             defaultValue={variant.price}
                             className="h-8 w-24 text-xs"
+                            title="Price (what they pay)"
                             required
+                          />
+                          <Input
+                            name="compareAtPrice"
+                            type="number"
+                            min={0}
+                            step="0.01"
+                            defaultValue={(variant as any).compareAtPrice ?? ''}
+                            placeholder="Original (crossed out)"
+                            title="Original price shown crossed out. Leave empty for no discount."
+                            className="h-8 w-36 text-xs"
                           />
                           <label className="inline-flex items-center gap-1 text-[11px] uppercase text-slate-400">
                             <input type="checkbox" name="isDefault" defaultChecked={variant.isDefault} /> Default
@@ -457,6 +469,13 @@ export default async function AdminProductsPage({
                       step="0.01"
                       placeholder="Price"
                       required
+                    />
+                    <Input
+                      name="compareAtPrice"
+                      type="number"
+                      min={0}
+                      step="0.01"
+                      placeholder="Original price, crossed out (optional, for a discount)"
                     />
                     <label className="inline-flex items-center gap-2 text-xs uppercase text-slate-400">
                       <input type="checkbox" name="isDefault" /> Default option

@@ -15,6 +15,15 @@ type PurchaseFormProps = {
   otherErrorMessage: string | null;
 };
 
+/** Old price, crossed out in grey with a red line. */
+function WasPrice({ amount }: { amount: number }) {
+  return (
+    <span className="text-[11.5px] tabular-nums text-slate-500 line-through decoration-rose-400 decoration-[1.5px]">
+      {formatKS(Number(amount))}
+    </span>
+  );
+}
+
 /** "3 Months", "1 Year", "6 လ" → number of months, else null. */
 function monthsFromName(name: unknown): number | null {
   const t = String(name ?? '');
@@ -158,6 +167,7 @@ function PurchaseFormInner({
     name: string;
     gbPerMonth: number | null;
     days: number | null;
+    compareAt: number | null;
   };
 
   const vpnVariants: VpnVariantInfo[] = useMemo(() => {
@@ -180,6 +190,7 @@ function PurchaseFormInner({
         name: fullName,
         gbPerMonth: variant.vpnGbPerMonth ?? null,
         days: variant.vpnDays ?? null,
+        compareAt: variant.compareAtPrice ?? null,
       };
     });
   }, [isOutlineVpn, product?.variants]);
@@ -349,17 +360,21 @@ function PurchaseFormInner({
     setSelectedVariantId(preferredVariantId);
   }, [preferredVariantId]);
 
-  const selectedPlanForButton: { name: string; price: number } | null = (() => {
+  const selectedPlanForButton: { name: string; price: number; was: number | null } | null = (() => {
     if (isOutlineVpn) {
       if (!selectedVpnVariant) return null;
       const d = selectedVpnVariant.days;
       const m = d ? Math.max(1, Math.round(d / 30)) : null;
       const len = d ? (d % 30 === 0 ? `${m} Month${m! > 1 ? 's' : ''}` : `${d} Days`) : selectedVpnVariant.planLabel;
-      return { name: `${flagForCountry(selectedVpnVariant.countryCode)} ${len}`, price: selectedVpnVariant.price };
+      return {
+        name: `${flagForCountry(selectedVpnVariant.countryCode)} ${len}`,
+        price: selectedVpnVariant.price,
+        was: selectedVpnVariant.compareAt ?? null,
+      };
     }
     if (!Array.isArray(product?.variants)) return null;
     const v = (product.variants as any[]).find((x) => String(x.id) === selectedVariantId);
-    return v ? { name: String(v.name), price: Number(v.price) } : null;
+    return v ? { name: String(v.name), price: Number(v.price), was: v.compareAtPrice ?? null } : null;
   })();
 
 
@@ -518,8 +533,11 @@ function PurchaseFormInner({
                           <span className={`text-sm font-semibold ${on ? 'text-white' : 'text-slate-100'}`}>{lengthText}</span>
                           {gbText && <span className={`text-[11px] ${on ? 'text-slate-400' : 'text-slate-500'}`}>{gbText}</span>}
                         </span>
-                        <span className={`flex-none text-[15px] font-bold tabular-nums ${on ? 'text-emerald-300' : 'text-slate-50'}`}>
-                          {formatKS(v.price)}
+                        <span className="flex flex-none flex-col items-end">
+                          {v.compareAt ? <WasPrice amount={v.compareAt} /> : null}
+                          <span className={`text-[15px] font-bold tabular-nums ${on ? 'text-emerald-300' : 'text-slate-50'}`}>
+                            {formatKS(v.price)}
+                          </span>
                         </span>
                       </button>
                     );
@@ -586,15 +604,6 @@ function PurchaseFormInner({
                           }`}
                         >
                           {variant.name}
-                          {!isVariantOutOfStock && save >= 3 && (
-                            <span
-                              className={`ml-1.5 inline-block rounded-md px-1.5 py-px align-[2px] text-[10px] font-bold ${
-                                isSelected ? 'bg-emerald-500 text-emerald-950' : 'bg-emerald-500/15 text-emerald-300'
-                              }`}
-                            >
-                              Save {save}%
-                            </span>
-                          )}
                         </span>
                         {isVariantOutOfStock ? (
                           <span className="text-[11px] font-semibold text-red-400">Out of stock</span>
@@ -611,12 +620,15 @@ function PurchaseFormInner({
                           onDone={alerts.markWaiting}
                         />
                       ) : (
-                        <span
-                          className={`flex-none text-[15px] font-bold tabular-nums ${
-                            isSelected ? 'text-emerald-300' : 'text-slate-50'
-                          }`}
-                        >
-                          {formatKS(variant.price)}
+                        <span className="flex flex-none flex-col items-end">
+                          {variant.compareAtPrice ? <WasPrice amount={variant.compareAtPrice} /> : null}
+                          <span
+                            className={`text-[15px] font-bold tabular-nums ${
+                              isSelected ? 'text-emerald-300' : 'text-slate-50'
+                            }`}
+                          >
+                            {formatKS(variant.price)}
+                          </span>
                         </span>
                       )}
                     </label>
@@ -720,7 +732,17 @@ function PurchaseFormInner({
               ? `Buy ${selectedPlanForButton.name} · ${formatKS(selectedPlanForButton.price)}`
               : 'Purchase with wallet'}
         </span>
+        {!pending && selectedPlanForButton?.was ? (
+          <span className="text-xs font-semibold text-emerald-900 line-through">
+            {Number(selectedPlanForButton.was).toLocaleString()}
+          </span>
+        ) : null}
       </button>
+      {selectedPlanForButton?.was ? (
+        <p className="text-center text-xs font-semibold text-rose-300">
+          You save {formatKS(Number(selectedPlanForButton.was) - selectedPlanForButton.price)}
+        </p>
+      ) : null}
 
       {/* Small hint under button */}
       <p className="text-[11px] text-slate-500">

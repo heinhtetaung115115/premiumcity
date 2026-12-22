@@ -99,6 +99,18 @@ export async function createProductAction(formData: FormData) {
   redirect('/admin/products?m=product_created');
 }
 
+/** Save the crossed-out price (empty = no discount). Returns an error message or null. */
+async function saveCompareAt(supabase: any, variantId: string, raw: FormDataEntryValue | null, price: number) {
+  if (raw === null) return null; // form without the box
+  const s = String(raw).replace(/[,\s]/g, '');
+  const value = s ? Number(s) : null;
+  if (value !== null && (!Number.isFinite(value) || value <= 0)) return 'Original price must be a number.';
+  if (value !== null && value <= price) return 'Original price must be higher than the price (or leave it empty).';
+  const { error } = await supabase.from('product_variants').update({ compare_at_price: value }).eq('id', variantId);
+  if (error) return /compare_at_price/.test(error.message) ? 'Run migration 0013_compare_at_price.sql in Supabase first.' : error.message;
+  return null;
+}
+
 export async function createVariantAction(formData: FormData) {
   await requireAdmin();
   const productId = String(formData.get('productId') ?? '');
@@ -123,14 +135,23 @@ export async function createVariantAction(formData: FormData) {
     if (unsetError) return { success: false, error: unsetError.message };
   }
 
-  const { error } = await supabase.from('product_variants').insert({
-    product_id: productId,
-    name,
-    price,
-    is_default: isDefault
-  });
+  const { data: created, error } = await supabase
+    .from('product_variants')
+    .insert({
+      product_id: productId,
+      name,
+      price,
+      is_default: isDefault
+    })
+    .select('id')
+    .maybeSingle();
 
   if (error) return { success: false, error: error.message };
+
+  if ((created as any)?.id) {
+    const cmp = await saveCompareAt(supabase, String((created as any).id), formData.get('compareAtPrice'), price);
+    if (cmp) return { success: false, error: `Variant added, but: ${cmp}` };
+  }
 
   revalidatePath('/admin/products');
   redirect('/admin/products?m=variant_added');
@@ -625,6 +646,9 @@ export async function updateVariantAction(formData: FormData) {
     .eq('id', variantId);
 
   if (error) return { success: false, error: error.message };
+
+  const cmp = await saveCompareAt(supabase, variantId, formData.get('compareAtPrice'), price);
+  if (cmp) return { success: false, error: cmp };
 
   revalidatePath('/admin/products');
   redirect('/admin/products?m=variant_updated');

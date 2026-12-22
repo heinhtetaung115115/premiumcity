@@ -34,6 +34,8 @@ type VariantRow = {
   created_at?: string | null;
   vpn_country?: string | null;
   vpn_plan_id?: string | null;
+  // Old price shown crossed out (discount); only used when above price.
+  compare_at_price?: number | null;
   // Filled only on the product page for VPN plans (from vpn_plans)
   vpn_gb_per_month?: number | null;
   vpn_days?: number | null;
@@ -58,6 +60,10 @@ function mapVariant(row: VariantRow) {
     vpnCountry: row.vpn_country ? String(row.vpn_country).toUpperCase() : null,
     vpnGbPerMonth: row.vpn_gb_per_month ?? null,
     vpnDays: row.vpn_days ?? null,
+    compareAtPrice:
+      row.compare_at_price != null && Number(row.compare_at_price) > Number(row.price)
+        ? Number(row.compare_at_price)
+        : null,
     // expose for UI (checkout) – 0 if undefined
     availableInventoryCount: row.availableInventoryCount ?? 0,
   };
@@ -141,6 +147,24 @@ function mapProduct(
  * product's stock visible. (A single product with >1,000 unsold rows reports
  * 1,000 — still correctly "in stock".)
  */
+/**
+ * Attach the crossed-out "original price" to variant rows. Separate query so a
+ * missing column (before migration 0013) never breaks the shop: no discount shows.
+ */
+async function attachCompareAt(supabase: any, rows: VariantRow[]): Promise<void> {
+  const ids = rows.map((r) => r.id).filter(Boolean);
+  if (!ids.length) return;
+  try {
+    const { data, error } = await supabase.from('product_variants').select('id,compare_at_price').in('id', ids);
+    if (error) return;
+    const byId: Record<string, number | null> = {};
+    for (const r of (data ?? []) as any[]) byId[String(r.id)] = r.compare_at_price == null ? null : Number(r.compare_at_price);
+    for (const r of rows) r.compare_at_price = byId[String(r.id)] ?? null;
+  } catch {
+    /* no discounts shown */
+  }
+}
+
 async function fetchUnusedInventory(
   supabase: ReturnType<typeof getServiceSupabaseClient>,
   productIds: string[],
@@ -233,6 +257,7 @@ export async function getAllProducts() {
   if (invError) throw invError;
 
   const variants = (variantRows ?? []) as VariantRow[];
+  await attachCompareAt(supabase, variants);
   const inventory = (inventoryRows ?? []) as InventoryRow[];
 
   // Build maps
@@ -413,6 +438,7 @@ export async function getCategoryBySlug(slug: string) {
   if (varError) throw varError;
 
   const variants = (variantRows ?? []) as VariantRow[];
+  await attachCompareAt(supabase, variants);
 
   // Build productId -> variants[]
   const variantsByProduct: Record<string, VariantRow[]> = {};
@@ -554,6 +580,7 @@ export async function getProductBySlug(slug: string) {
   const activeVariants = sortVariantsForDisplay(
     ((variantRows ?? []) as VariantRow[]).filter((v) => v.is_active)
   );
+  await attachCompareAt(supabase, activeVariants);
 
   // 3) Inventory for this product (per variant)
   const { data: inventoryRows, error: invError } = await supabase

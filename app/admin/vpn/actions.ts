@@ -25,6 +25,7 @@ import {
   setPlanActive,
   unhideServer,
   updateCountryPlan,
+  setPlanCompareAt,
 } from '@/lib/vpnCatalog';
 import { createGroup, fillGroup, renewGroup } from '@/lib/vpnGroups';
 import { cleanLogoUrl, listVpnApps } from '@/lib/vpnApps';
@@ -273,7 +274,10 @@ function planFields(formData: FormData) {
   if (!Number.isFinite(price) || price <= 0) throw new Error('Enter a price.');
   const days = unit === 'days' ? length : length * 30;
   if (days > 730) throw new Error('Maximum is 24 months.');
-  return { gbPerMonth: gb, days, price, name };
+  const rawCmp = String(formData.get('compareAtPrice') ?? '').replace(/[^\d.]/g, '');
+  const compareAt = rawCmp ? Number(rawCmp) : null;
+  if (compareAt !== null && !Number.isFinite(compareAt)) throw new Error('Original price must be a number.');
+  return { gbPerMonth: gb, days, price, name, compareAt };
 }
 
 function refreshVpnPages() {
@@ -286,7 +290,9 @@ export async function addPlanAction(formData: FormData): Promise<Result> {
   await requireAdmin();
   try {
     const country = String(formData.get('country') ?? '').trim().toUpperCase();
-    await addCountryPlan({ country, ...planFields(formData) });
+    const f = planFields(formData);
+    const newId = await addCountryPlan({ country, ...f });
+    if (newId && f.compareAt !== null) await setPlanCompareAt(newId, f.compareAt, f.price);
     refreshVpnPages();
     return { ok: true, message: `Plan added to ${countryName(country)}.` };
   } catch (e: any) {
@@ -298,7 +304,9 @@ export async function updatePlanAction(formData: FormData): Promise<Result> {
   await requireAdmin();
   try {
     const variantId = String(formData.get('variantId') ?? '');
-    await updateCountryPlan({ variantId, ...planFields(formData) });
+    const f = planFields(formData);
+    await updateCountryPlan({ variantId, ...f });
+    if (formData.has('compareAtPrice')) await setPlanCompareAt(variantId, f.compareAt, f.price);
     refreshVpnPages();
     return { ok: true, message: 'Plan saved. Existing customers keep their current plan.' };
   } catch (e: any) {

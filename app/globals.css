@@ -187,3 +187,11 @@ button {
   0% { opacity: 0; transform: translateY(4px); }
   100% { opacity: 1; transform: translateY(0); }
 }
+
+/* Order loading on phones: City Bot floats and turns a little in 3D */
+.of-stage{position:relative;display:flex;flex-direction:column;align-items:center;perspective:600px;padding-bottom:14px}
+.of-bot{transform-style:preserve-3d;animation:ofFloat 3.2s ease-in-out infinite;filter:drop-shadow(0 16px 16px rgba(0,0,0,.55)) drop-shadow(0 0 20px rgba(52,211,153,.2))}
+.of-shadow{position:absolute;bottom:0;width:100px;height:12px;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.6),rgba(0,0,0,0));animation:ofShadow 3.2s ease-in-out infinite}
+@keyframes ofFloat{0%,100%{transform:translateY(0) rotateX(6deg) rotateY(-14deg) rotateZ(-1deg)}50%{transform:translateY(-14px) rotateX(-4deg) rotateY(12deg) rotateZ(1.5deg)}}
+@keyframes ofShadow{0%,100%{transform:scale(1);opacity:.9}50%{transform:scale(.7);opacity:.45}}
+@media (prefers-reduced-motion: reduce){.of-bot,.of-shadow{animation:none}}

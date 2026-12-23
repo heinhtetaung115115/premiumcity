@@ -15,10 +15,10 @@ type PurchaseFormProps = {
   otherErrorMessage: string | null;
 };
 
-/** Old price, crossed out in grey with a red line. */
+/** Old price: thin line through it, in a soft pink pill so it stays readable. */
 function WasPrice({ amount }: { amount: number }) {
   return (
-    <span className="text-[11.5px] tabular-nums text-slate-500 line-through decoration-rose-400 decoration-[1.5px]">
+    <span className="rounded-md bg-rose-400/[0.12] px-1.5 py-px text-xs font-semibold tabular-nums text-rose-300 line-through decoration-1">
       {formatKS(Number(amount))}
     </span>
   );
@@ -733,7 +733,7 @@ function PurchaseFormInner({
               : 'Purchase with wallet'}
         </span>
         {!pending && selectedPlanForButton?.was ? (
-          <span className="text-xs font-semibold text-emerald-900 line-through">
+          <span className="rounded-md bg-emerald-950/15 px-1.5 py-px text-xs font-semibold text-emerald-950/80 line-through decoration-1">
             {Number(selectedPlanForButton.was).toLocaleString()}
           </span>
         ) : null}

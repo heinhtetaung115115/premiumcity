@@ -397,7 +397,7 @@ export function HomeClient({ categories, products, walletBalance, userName, avat
                             <p className="flex flex-wrap items-baseline gap-x-1.5 text-sm font-bold tracking-tight text-emerald-400 sm:text-base">
                               {formatKS(cheapest.price)}
                               {cheapest.compareAtPrice && cheapest.compareAtPrice > cheapest.price ? (
-                                <span className="text-[10px] font-medium text-slate-500 line-through decoration-rose-400 sm:text-[11px]">
+                                <span className="rounded bg-rose-400/[0.12] px-1 text-[10px] font-semibold text-rose-300 line-through decoration-1 sm:text-[11px]">
                                   {Number(cheapest.compareAtPrice).toLocaleString()}
                                 </span>
                               ) : null}

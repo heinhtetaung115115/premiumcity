@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { requireAdmin } from '@/lib/session';
+import { FIX_MAX_ASKS, refundFixItem, requestFix } from '@/lib/fixInfo';
 import { getServiceSupabaseClient } from '@/lib/supabase';
 import { sendEmail, tplManualDeliveryToUser, tplAccountUpdatedToUser } from '@/lib/email';
 import type { DeliveryType } from '@/lib/deliveryTypes';
@@ -585,4 +586,34 @@ export async function updatePanelLinkByCredentialAction(formData: FormData): Pro
   revalidatePath('/admin/users');
   revalidatePath('/orders');
   return { ok: true };
+}
+
+// ── Ask customer to fix info ─────────────────────────────
+
+export async function requestFixAction(formData: FormData): Promise<{ ok: boolean; error?: string; message?: string }> {
+  await requireAdmin();
+  try {
+    const itemId = String(formData.get('orderItemId') ?? '');
+    const fields = formData.getAll('fields').map((f) => String(f));
+    const reason = String(formData.get('reason') ?? '');
+    const note = String(formData.get('note') ?? '');
+    const { count } = await requestFix({ itemId, fields, reason, note });
+    revalidatePath('/admin/orders');
+    revalidatePath('/admin');
+    return { ok: true, message: `Sent to customer (ask ${count} of ${FIX_MAX_ASKS}). They got an email.` };
+  } catch (e: any) {
+    return { ok: false, error: e?.message ?? 'Could not send.' };
+  }
+}
+
+export async function refundFixAction(formData: FormData): Promise<{ ok: boolean; error?: string; message?: string }> {
+  const session = await requireAdmin();
+  try {
+    const amount = await refundFixItem(String(formData.get('orderItemId') ?? ''), (session.user as any)?.email);
+    revalidatePath('/admin/orders');
+    revalidatePath('/admin');
+    return { ok: true, message: `Refunded ${amount.toLocaleString()} Ks to the customer's wallet.` };
+  } catch (e: any) {
+    return { ok: false, error: e?.message ?? 'Could not refund.' };
+  }
 }

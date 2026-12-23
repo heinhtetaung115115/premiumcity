@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation';
 import { requireAdmin } from '@/lib/session';
 import { Card } from '@/components/ui/card';
 import { listPendingManualDeliveries, getAdminSalesStats } from '@/lib/orders';
+import { loadFixStates } from '@/lib/fixInfo';
 import { getOutOfStockVariants } from '@/lib/catalog';
 import { OutOfStockPanel } from './OutOfStockPanel';
 import { listPendingTopupsForAdmin } from '@/lib/wallet';
@@ -55,6 +56,7 @@ export default async function AdminHomePage() {
 
   // Only show the first 8 in the lists below (counts use the full length above)
   const deliveriesToShow = pendingDeliveries.slice(0, 8);
+  const fixStates = await loadFixStates(deliveriesToShow.map((d) => d.orderItemId));
   const topupsToShow = pendingTopups.slice(0, 8);
 
   return (
@@ -144,9 +146,19 @@ export default async function AdminHomePage() {
                         </p>
                       </div>
                     </div>
-                    <span className="flex-shrink-0 rounded bg-amber-500/20 px-2 py-1 text-[8px] font-bold text-amber-300">
-                      PENDING
-                    </span>
+                    {fixStates[d.orderItemId]?.request ? (
+                      <span className="flex-shrink-0 rounded bg-sky-500/20 px-2 py-1 text-[8px] font-bold text-sky-300">
+                        WAITING FOR CUSTOMER
+                      </span>
+                    ) : fixStates[d.orderItemId]?.resubmittedAt ? (
+                      <span className="flex-shrink-0 rounded bg-emerald-500/20 px-2 py-1 text-[8px] font-bold text-emerald-300">
+                        INFO UPDATED
+                      </span>
+                    ) : (
+                      <span className="flex-shrink-0 rounded bg-amber-500/20 px-2 py-1 text-[8px] font-bold text-amber-300">
+                        PENDING
+                      </span>
+                    )}
                   </div>
                   <div className="flex gap-2 sm:justify-start">
                     <Link

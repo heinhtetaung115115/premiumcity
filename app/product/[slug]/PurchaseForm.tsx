@@ -692,6 +692,9 @@ function PurchaseFormInner({
                 required={field.required}
                 className="w-full rounded-lg border border-slate-800 bg-slate-950 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 focus:border-emerald-400 focus:outline-none"
               />
+              {field.hint && (
+                <p className="rounded-lg bg-sky-500/10 px-2.5 py-1.5 text-[11.5px] leading-relaxed text-sky-200">{field.hint}</p>
+              )}
             </div>
           ))}
           <p className="text-[11px] text-slate-500">

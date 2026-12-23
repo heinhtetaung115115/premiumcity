@@ -1,6 +1,7 @@
 'use client';
 
 import ManualOrderWaiting from './ManualOrderWaiting';
+import { FixInfoCard } from './FixInfoCard';
 import { ExpressVpnGuide, expressPlatform } from './ExpressVpnGuide';
 import { ExpressOtpPanel } from './ExpressOtpPanel';
 import { useEffect, useState } from 'react';
@@ -429,7 +430,10 @@ export function OrdersListClient({ orders, page = 1, totalPages = 1, total = 0 }
         const itemCount = items.length;
 
         // Status badge styling
-        const badge = getStatusBadge(statusUpper, anyManualPending);
+        const needsInfo = items.some((it: any) => it?.fix?.request);
+        const badge = needsInfo
+          ? { label: 'NEEDS YOUR INFO', badgeClass: 'bg-amber-500/20 text-amber-300' }
+          : getStatusBadge(statusUpper, anyManualPending);
 
         return (
           <Card
@@ -678,12 +682,27 @@ export function OrdersListClient({ orders, page = 1, totalPages = 1, total = 0 }
                           {isManual &&
                             !isVpn &&
                             !hasCreds &&
-                            statusUpper !== 'CANCELLED' && (
-                              <ManualOrderWaiting
-                                orderId={String(order.id)}
-                                createdAt={order.createdAt || order.created_at}
+                            statusUpper !== 'CANCELLED' &&
+                            (item.fix?.request ? (
+                              <FixInfoCard
+                                itemId={String(item.id)}
+                                request={item.fix.request}
+                                manualInput={item.manualInput || null}
+                                fieldLabels={item.fieldLabels || {}}
                               />
-                            )}
+                            ) : (
+                              <>
+                                {item.fix?.resubmittedAt && (
+                                  <p className="mt-3 rounded-xl bg-emerald-500/10 px-3 py-2 text-xs font-semibold text-emerald-300">
+                                    ✓ Info updated · thank you!
+                                  </p>
+                                )}
+                                <ManualOrderWaiting
+                                  orderId={String(order.id)}
+                                  createdAt={item.fix?.resubmittedAt || order.createdAt || order.created_at}
+                                />
+                              </>
+                            ))}
                         </div>
                       );
                     })}

@@ -2,6 +2,7 @@
 import { requireAuth } from '@/lib/session';
 import { listOrdersForUserPaged } from '@/lib/orders';
 import { OrdersListClient } from './OrdersListClient';
+import { fieldLabels, loadFixStates } from '@/lib/fixInfo';
 
 type OrdersPageProps = {
   searchParams?: { [key: string]: string | string[] | undefined };
@@ -19,6 +20,24 @@ export default async function OrdersPage({ searchParams }: OrdersPageProps) {
   const pageNum = Math.max(1, parseInt(typeof pageRaw === 'string' ? pageRaw : '1', 10) || 1);
 
   const { orders, total, page, totalPages } = await listOrdersForUserPaged(userId, pageNum, PAGE_SIZE);
+
+  // "Fix your info" requests from admin, plus the field labels to show.
+  const itemIds = (orders as any[]).flatMap((o) => (o.items ?? []).map((it: any) => it.id));
+  const [fixStates, labels] = await Promise.all([loadFixStates(itemIds), fieldLabels(itemIds)]);
+  for (const o of orders as any[]) {
+    for (const it of o.items ?? []) {
+      const st = fixStates[it.id];
+      it.fieldLabels = labels[it.id] ?? {};
+      it.fix = st
+        ? {
+            request: st.request
+              ? { fields: st.request.fields, labels: st.request.labels ?? {}, reason: st.request.reason, note: st.request.note }
+              : null,
+            resubmittedAt: st.resubmittedAt,
+          }
+        : null;
+    }
+  }
 
   const hasOrders = total > 0;
 

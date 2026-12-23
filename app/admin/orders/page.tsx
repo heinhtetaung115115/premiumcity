@@ -4,7 +4,9 @@ import { listOrdersForAdmin } from '@/lib/orders';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { fulfillManualItemAction } from './actions';
+import { fulfillManualItemAction, requestFixAction, refundFixAction } from './actions';
+import { FixInfoAdmin } from './FixInfoAdmin';
+import { fieldLabels, loadFixStates } from '@/lib/fixInfo';
 import { DeliveryForm } from './DeliveryForm';
 import { EditCredentialForm } from './EditCredentialForm';
 import { EditNetflixLinkForm } from './EditNetflixLinkForm';
@@ -106,6 +108,12 @@ export default async function AdminOrdersPage({ searchParams }: PageProps) {
   } catch (e) {
     console.error('[admin/orders] panel suggestions failed', e);
   }
+
+
+  const manualItemIds = orders.flatMap((o: any) =>
+    (o.items ?? []).filter((it: any) => it.productType === 'MANUAL').map((it: any) => it.id)
+  );
+  const [fixStates, labelsByItem] = await Promise.all([loadFixStates(manualItemIds), fieldLabels(manualItemIds)]);
 
   return (
     <div className="space-y-6">
@@ -314,6 +322,16 @@ export default async function AdminOrdersPage({ searchParams }: PageProps) {
                                 </div>
                               )}
                               <DeliveryForm orderItemId={item.id} action={fulfillManualItemFormAction} />
+                              <FixInfoAdmin
+                                orderItemId={item.id}
+                                fields={Object.keys(item.manualInput ?? {}).map((id) => ({
+                                  id,
+                                  label: labelsByItem[item.id]?.[id] ?? id,
+                                }))}
+                                state={fixStates[item.id] ?? null}
+                                requestAction={requestFixAction}
+                                refundAction={refundFixAction}
+                              />
                             </div>
                           )}
                         </li>

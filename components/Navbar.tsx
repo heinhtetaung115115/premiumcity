@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useEffect, useState } from 'react';
 import { ProfileMenu } from '@/components/ProfileMenu';
 import { WinterLights, LogoHat } from '@/components/WinterTheme';
 
@@ -21,6 +22,20 @@ export default function Navbar({
   avatarUrl
 }: NavbarProps) {
   const pathname = usePathname();
+
+  // Red dot when an order needs the customer to fix their details.
+  const [needsAttention, setNeedsAttention] = useState(false);
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    let alive = true;
+    fetch('/api/orders/attention', { cache: 'no-store' })
+      .then((r) => r.json())
+      .then((d) => alive && setNeedsAttention(Number(d?.count) > 0))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [isAuthenticated, pathname]);
 
   const walletLabel =
     walletBalance != null
@@ -88,7 +103,12 @@ export default function Navbar({
                 : 'text-slate-300 hover:bg-slate-900 hover:text-emerald-300'
             }`}
           >
-            Orders
+            <span className="relative">
+              Orders
+              {needsAttention && (
+                <span className="absolute -right-2.5 -top-1 h-2 w-2 rounded-full bg-rose-500" aria-label="An order needs your attention" />
+              )}
+            </span>
           </Link>
           <Link
             href="/contact"
@@ -116,6 +136,7 @@ export default function Navbar({
               userName={userName}
               avatarUrl={avatarUrl}
               initials={initials}
+              alert={needsAttention}
               variant="desktop"
             />
           ) : (
@@ -161,6 +182,7 @@ export default function Navbar({
               userName={userName}
               avatarUrl={avatarUrl}
               initials={initials}
+              alert={needsAttention}
               variant="mobile"
             />
           ) : (

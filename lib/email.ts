@@ -672,3 +672,39 @@ We only send this email once — if it sells out again, tap "Notify me" again.
 Premium City`;
   return { subject, html, text };
 }
+
+/** Admin asked the customer to correct the details they typed at checkout. */
+export function tplFixInfoRequest(o: {
+  name: string;
+  productName: string;
+  orderShort: string;
+  fields: string[];
+  reason: string;
+  note?: string | null;
+  reminder?: boolean;
+}) {
+  const subject = `${o.reminder ? 'Reminder: ' : ''}Please check your ${o.productName} details · order #${o.orderShort}`;
+  const html = orderEmailLayout({
+    accent: '#d97706',
+    badge: o.reminder ? 'Reminder · action needed' : 'Action needed',
+    title: 'Please check your details',
+    name: o.name,
+    paragraphs: [
+      `We couldn't finish your <strong>${esc(o.productName)}</strong> order yet: <strong>${esc(o.reason)}</strong>.`,
+      `Please open your order and fix: <strong>${esc(o.fields.join(', '))}</strong>.`,
+      'Order page မှာ အချက်အလက် ပြန်စစ်ပြီး Resubmit နှိပ်ပေးပါ။ ငွေထပ်မဖြတ်ပါ။',
+    ],
+    note: o.note || undefined,
+    buttonLabel: 'Fix my details',
+  });
+  const text = `Hi ${o.name},
+
+We couldn't finish your ${o.productName} order (#${o.orderShort}) yet: ${o.reason}.
+Please open your order and fix: ${o.fields.join(', ')}.
+${o.note ? `\nNote from admin: ${o.note}\n` : ''}
+Order page မှာ အချက်အလက် ပြန်စစ်ပြီး Resubmit နှိပ်ပေးပါ။ ငွေထပ်မဖြတ်ပါ။
+
+${ORDERS_URL}
+Premium City`;
+  return { subject, html, text };
+}

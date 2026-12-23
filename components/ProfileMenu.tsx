@@ -9,9 +9,11 @@ type Props = {
   avatarUrl?: string | null;
   initials: string;
   variant: 'desktop' | 'mobile';
+  /** Red dot: an order needs the customer's attention. */
+  alert?: boolean;
 };
 
-export function ProfileMenu({ userName, avatarUrl, initials, variant }: Props) {
+export function ProfileMenu({ userName, avatarUrl, initials, variant, alert = false }: Props) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -53,7 +55,7 @@ export function ProfileMenu({ userName, avatarUrl, initials, variant }: Props) {
     },
     {
       href: '/orders',
-      label: 'My Orders',
+      label: alert ? 'My Orders 🔴' : 'My Orders',
       icon: (
         <path d="M6 2l1.5 3h9L18 2M3 6h18l-1.5 13.5a2 2 0 01-2 1.5H6.5a2 2 0 01-2-1.5L3 6z" />
       ),
@@ -70,7 +72,7 @@ export function ProfileMenu({ userName, avatarUrl, initials, variant }: Props) {
     },
   ];
 
-  const trigger =
+  const button =
     variant === 'desktop' ? (
       <button
         onClick={() => setOpen((o) => !o)}
@@ -91,6 +93,14 @@ export function ProfileMenu({ userName, avatarUrl, initials, variant }: Props) {
         <span className="h-7 w-7 overflow-hidden rounded-lg">{avatar}</span>
       </button>
     );
+  const trigger = (
+    <span className="relative inline-flex">
+      {button}
+      {alert && (
+        <span className="pointer-events-none absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-rose-500 ring-2 ring-slate-950" aria-label="An order needs your attention" />
+      )}
+    </span>
+  );
 
   return (
     <div className="relative" ref={ref}>

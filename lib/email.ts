@@ -673,7 +673,7 @@ Premium City`;
   return { subject, html, text };
 }
 
-/** Admin asked the customer to correct the details they typed at checkout. */
+/** Admin asked the customer to correct the details they typed at checkout. Kept short on purpose. */
 export function tplFixInfoRequest(o: {
   name: string;
   productName: string;
@@ -683,28 +683,29 @@ export function tplFixInfoRequest(o: {
   note?: string | null;
   reminder?: boolean;
 }) {
-  const subject = `${o.reminder ? 'Reminder: ' : ''}Please check your ${o.productName} details · order #${o.orderShort}`;
+  // One clear message: the admin's note if they wrote one, otherwise the reason.
+  const message = (o.note && o.note.trim()) || o.reason;
+  const subject = `${o.reminder ? 'Reminder: ' : ''}${o.productName} order · အချက်အလက် ပြန်ပြင်ပေးပါ`;
   const html = orderEmailLayout({
     accent: '#d97706',
-    badge: o.reminder ? 'Reminder · action needed' : 'Action needed',
-    title: 'Please check your details',
+    badge: o.reminder ? 'Reminder' : 'Action needed',
+    title: 'Please fix your order details',
     name: o.name,
     paragraphs: [
-      `We couldn't finish your <strong>${esc(o.productName)}</strong> order yet: <strong>${esc(o.reason)}</strong>.`,
-      `Please open your order and fix: <strong>${esc(o.fields.join(', '))}</strong>.`,
-      'Order page မှာ အချက်အလက် ပြန်စစ်ပြီး Resubmit နှိပ်ပေးပါ။ ငွေထပ်မဖြတ်ပါ။',
+      `<strong>${esc(o.productName)}</strong> order ကို ပို့ဖို့ အချက်အလက် ပြန်ပြင်ပေးဖို့ လိုပါတယ်။`,
+      'အောက်က ခလုတ်ကိုနှိပ်ပြီး ပြင်ပေးပါ။ ငွေထပ်မဖြတ်ပါ။',
     ],
-    note: o.note || undefined,
+    note: message,
     buttonLabel: 'Fix my details',
   });
   const text = `Hi ${o.name},
 
-We couldn't finish your ${o.productName} order (#${o.orderShort}) yet: ${o.reason}.
-Please open your order and fix: ${o.fields.join(', ')}.
-${o.note ? `\nNote from admin: ${o.note}\n` : ''}
-Order page မှာ အချက်အလက် ပြန်စစ်ပြီး Resubmit နှိပ်ပေးပါ။ ငွေထပ်မဖြတ်ပါ။
+${o.productName} order ကို ပို့ဖို့ အချက်အလက် ပြန်ပြင်ပေးဖို့ လိုပါတယ်။
+${message}
 
+အောက်က Link ကိုနှိပ်ပြီး ပြင်ပေးပါ။ ငွေထပ်မဖြတ်ပါ။
 ${ORDERS_URL}
+
 Premium City`;
   return { subject, html, text };
 }

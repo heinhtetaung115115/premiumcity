@@ -195,3 +195,6 @@ button {
 @keyframes ofFloat{0%,100%{transform:translateY(0) rotateX(6deg) rotateY(-14deg) rotateZ(-1deg)}50%{transform:translateY(-14px) rotateX(-4deg) rotateY(12deg) rotateZ(1.5deg)}}
 @keyframes ofShadow{0%,100%{transform:scale(1);opacity:.9}50%{transform:scale(.7);opacity:.45}}
 @media (prefers-reduced-motion: reduce){.of-bot,.of-shadow{animation:none}}
+
+/* Orders page: the open order card gets a blue edge and soft glow */
+.order-card:has(details[open]){border-color:#2d4a6b;background:#0f182b;box-shadow:0 18px 40px -24px rgba(56,189,248,.35)}

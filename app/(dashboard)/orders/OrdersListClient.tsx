@@ -213,7 +213,7 @@ function CopyIdButton({ value }: { value: string }) {
       className="inline-flex items-center gap-1 rounded-md border border-slate-700 bg-slate-900/60 px-2 py-0.5 text-[10px] text-slate-300 hover:border-emerald-500 hover:text-emerald-300"
     >
       <Copy className="h-3 w-3" />
-      <span>{copied ? 'Copied' : 'Copy ID'}</span>
+      <span>{copied ? 'Copied' : 'Copy'}</span>
     </button>
   );
 }
@@ -272,17 +272,66 @@ function CredentialsBlock({ credentials }: { credentials: any[] }) {
   );
 }
 
-function getStatusBadge(statusUpper: string, isPreparing: boolean) {
-  if (statusUpper === 'COMPLETED') {
-    return { label: 'COMPLETED', badgeClass: 'bg-emerald-900/60 text-emerald-300' };
+type StatusTone = 'done' | 'prep' | 'info' | 'cancel' | 'other';
+
+function getStatusBadge(statusUpper: string, isPreparing: boolean): { label: string; tone: StatusTone } {
+  if (statusUpper === 'COMPLETED') return { label: 'Completed', tone: 'done' };
+  if (statusUpper === 'CANCELLED') return { label: 'Cancelled', tone: 'cancel' };
+  if (isPreparing) return { label: 'Preparing', tone: 'prep' };
+  const raw = statusUpper || 'PENDING';
+  return { label: raw.charAt(0) + raw.slice(1).toLowerCase(), tone: 'other' };
+}
+
+const STATUS_STYLES: Record<StatusTone, { pill: string; dot: string; pulse?: boolean }> = {
+  done: { pill: 'bg-emerald-500/15 text-emerald-300', dot: 'bg-emerald-400' },
+  prep: { pill: 'bg-amber-500/15 text-amber-300', dot: 'bg-amber-400', pulse: true },
+  info: { pill: 'bg-orange-500/15 text-orange-300', dot: 'bg-orange-400', pulse: true },
+  cancel: { pill: 'bg-rose-500/15 text-rose-300', dot: 'bg-rose-400' },
+  other: { pill: 'bg-slate-700/60 text-slate-300', dot: 'bg-slate-400' },
+};
+
+function StatusPill({ tone, label }: { tone: StatusTone; label: string }) {
+  const st = STATUS_STYLES[tone];
+  return (
+    <span className={`inline-flex flex-shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-[11.5px] font-semibold ${st.pill}`}>
+      <i className={`h-1.5 w-1.5 rounded-full ${st.dot} ${st.pulse ? 'animate-pulse' : ''}`} />
+      {label}
+    </span>
+  );
+}
+
+const TILE_COLORS = [
+  'from-sky-500 to-blue-900',
+  'from-rose-500 to-red-900',
+  'from-emerald-500 to-green-900',
+  'from-violet-500 to-indigo-900',
+  'from-amber-500 to-orange-900',
+  'from-cyan-400 to-violet-700',
+];
+
+/** Product photo, or a coloured first-letter tile when there's no photo. */
+function ProductTile({ name, image }: { name: string; image?: string | null }) {
+  const [broken, setBroken] = useState(false);
+  if (image && !broken) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        src={image}
+        alt=""
+        onError={() => setBroken(true)}
+        className="h-[46px] w-[46px] flex-shrink-0 rounded-[14px] bg-slate-800 object-cover"
+      />
+    );
   }
-  if (statusUpper === 'CANCELLED') {
-    return { label: 'CANCELLED', badgeClass: 'bg-rose-900/60 text-rose-300' };
-  }
-  if (isPreparing) {
-    return { label: 'PREPARING', badgeClass: 'bg-amber-900/60 text-amber-300' };
-  }
-  return { label: statusUpper || 'PENDING', badgeClass: 'bg-slate-700/60 text-slate-300' };
+  const letter = (name.trim()[0] || '?').toUpperCase();
+  const color = TILE_COLORS[[...name].reduce((n, c) => n + c.charCodeAt(0), 0) % TILE_COLORS.length];
+  return (
+    <div
+      className={`flex h-[46px] w-[46px] flex-shrink-0 items-center justify-center rounded-[14px] bg-gradient-to-br ${color} text-xl font-extrabold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.25)]`}
+    >
+      {letter}
+    </div>
+  );
 }
 
 export function OrdersListClient({ orders, page = 1, totalPages = 1, total = 0 }: OrdersListClientProps) {
@@ -428,73 +477,56 @@ export function OrdersListClient({ orders, page = 1, totalPages = 1, total = 0 }
         const headerName =
           firstItem.productName || firstItem.product_name || 'Order';
         const itemCount = items.length;
+        const headerVariant = firstItem.variantName || firstItem.variant_name || '';
 
         // Status badge styling
         const needsInfo = items.some((it: any) => it?.fix?.request);
         const badge = needsInfo
-          ? { label: 'NEEDS YOUR INFO', badgeClass: 'bg-amber-500/20 text-amber-300' }
+          ? { label: 'Needs your info', tone: 'info' as const }
           : getStatusBadge(statusUpper, anyManualPending);
 
         return (
           <Card
             key={order.id}
-            className="overflow-hidden border-slate-600/50 bg-[#232d42] p-0"
+            className={`order-card overflow-hidden rounded-[20px] border bg-[#111a2e] p-0 transition-colors ${
+              needsInfo ? 'border-orange-500/45' : 'border-[#1f2b45]'
+            }`}
           >
             <details className="group" open={autoOpen}>
-              <summary className="cursor-pointer list-none p-4">
-                {/* Top row: icon + name + status */}
-                <div className="flex items-center justify-between gap-3">
-                  <div className="flex min-w-0 items-center gap-3">
-                    <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl bg-[#2f3d5c] text-emerald-300">
-                      <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6}>
-                        <rect x="3" y="4" width="18" height="16" rx="2" />
-                        <path d="M9 9l4 3-4 3V9z" fill="currentColor" stroke="none" />
-                      </svg>
-                    </div>
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold text-slate-50">
-                        {headerName}
-                        {itemCount > 1 && (
-                          <span className="ml-1 text-xs font-normal text-slate-400">
-                            +{itemCount - 1} more
-                          </span>
-                        )}
-                      </p>
-                      <p className="text-[11px] text-slate-400">{createdAt}</p>
-                    </div>
+              <summary className="flex cursor-pointer list-none flex-col gap-3 p-3.5 [&::-webkit-details-marker]:hidden">
+                {/* Top row: photo + name/plan + price */}
+                <div className="flex items-center gap-3">
+                  <ProductTile name={headerName} image={firstItem.productImage} />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-[15px] font-semibold text-slate-100">
+                      {headerName}
+                      {itemCount > 1 && (
+                        <span className="ml-1 text-xs font-normal text-slate-400">+{itemCount - 1} more</span>
+                      )}
+                    </p>
+                    {headerVariant && <p className="mt-0.5 truncate text-xs text-[#8b9ab4]">{headerVariant}</p>}
                   </div>
-                  <span className={`flex-shrink-0 rounded-md px-2 py-1 text-[9px] font-bold ${badge.badgeClass}`}>
-                    {badge.label}
-                  </span>
+                  <p className="flex-shrink-0 text-[15px] font-bold tabular-nums text-slate-50">{totalDisplay}</p>
                 </div>
 
-                {/* Order ID row */}
-                <div className="mt-3 flex items-center justify-between rounded-xl bg-black/20 px-3 py-2">
-                  <div className="flex items-center gap-2">
-                    <span className="text-[11px] text-slate-400">Order ID</span>
-                    <span className="font-mono text-[11px] text-slate-200">{shortId}</span>
-                  </div>
-                  <CopyIdButton value={String(order.id)} />
-                </div>
-
-                {/* Divider + hint + total */}
-                <div className="mt-3 flex items-center justify-between border-t border-slate-600/40 pt-3">
-                  <span className="text-[11px] text-emerald-300 group-open:hidden">
-                    View order details ▾
-                  </span>
-                  <span className="hidden text-[11px] text-slate-400 group-open:inline">
-                    Hide ▴
-                  </span>
-                  <span className="text-sm font-semibold text-slate-50">
-                    {totalDisplay}
+                {/* Bottom row: status + date + Details button */}
+                <div className="flex items-center gap-2">
+                  <StatusPill tone={badge.tone} label={badge.label} />
+                  <span className="min-w-0 flex-1 truncate text-[11.5px] text-slate-500">{createdAt}</span>
+                  <span className="inline-flex flex-shrink-0 items-center gap-1 rounded-full bg-[#1c2a44] py-1.5 pl-3 pr-2.5 text-xs font-semibold text-sky-300 transition-colors group-open:bg-sky-900 group-open:text-sky-50">
+                    <span className="group-open:hidden">Details</span>
+                    <span className="hidden group-open:inline">Hide</span>
+                    <svg viewBox="0 0 20 20" className="h-3.5 w-3.5 transition-transform duration-200 group-open:rotate-180" aria-hidden>
+                      <path d="M5 8l5 5 5-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
                   </span>
                 </div>
               </summary>
 
               {/* ORDER DETAILS */}
-              <div className="px-4 pb-4">
+              <div className="space-y-3 px-3.5 pb-3.5">
                 {items.length > 0 && (
-                  <div className="space-y-3 border-t border-slate-600/40 pt-3 transition-all duration-200 group-open:opacity-100">
+                  <div className="space-y-3">
                     {items.map((item, idx) => {
                       const qty = Number(item.quantity ?? 1);
                       const productName =
@@ -708,6 +740,31 @@ export function OrdersListClient({ orders, page = 1, totalPages = 1, total = 0 }
                     })}
                   </div>
                 )}
+
+                {/* Receipt */}
+                <div className="rounded-2xl bg-[repeating-linear-gradient(90deg,#1e2a44_0_6px,transparent_6px_11px)] bg-[length:100%_1px] bg-top bg-no-repeat px-3 pt-1.5">
+                  <div className="flex items-center justify-between py-1.5 text-xs text-slate-400">
+                    <span>Order ID</span>
+                    <span className="flex items-center gap-2 font-mono text-slate-300">
+                      {shortId}
+                      <CopyIdButton value={String(order.id)} />
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between py-1.5 text-xs text-slate-400">
+                    <span>Ordered</span>
+                    <span className="text-slate-300">{createdAt}</span>
+                  </div>
+                  <div className="mt-0.5 flex items-center justify-between border-t border-[#16213a] py-2 text-xs text-slate-400">
+                    <span>Total</span>
+                    <span className="text-[13.5px] font-bold tabular-nums text-slate-50">{totalDisplay}</span>
+                  </div>
+                </div>
+                <p className="text-center text-[11.5px] text-slate-500">
+                  ပြဿနာရှိရင်{' '}
+                  <Link href="/contact" className="text-sky-300 hover:text-sky-200">
+                    Support ကိုပြောပါ
+                  </Link>
+                </p>
               </div>
             </details>
           </Card>

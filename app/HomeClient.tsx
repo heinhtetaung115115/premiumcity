@@ -1,11 +1,11 @@
 'use client';
 
-import { useState, useMemo, type ReactNode } from 'react';
+import { useState, useMemo, useEffect, type ReactNode } from 'react';
 import Link from 'next/link';
 import { VpnSlideName, VpnSlides } from '@/components/VpnSlides';
 import { PromoBanners } from '@/components/PromoBanners';
 import type { PromoBanner } from '@/lib/banners';
-import { NewYearBanner, SnowCap, Snowman, WINTER_THEME_ENABLED } from '@/components/WinterTheme';
+import { NewYearBanner } from '@/components/WinterTheme';
 
 type Category = {
   id: string;
@@ -201,6 +201,93 @@ function ManualIcon() {
   );
 }
 
+/** Compact wallet row: balance (with hide/show eye) + Top up + Orders tiles. */
+function WalletRow({ balance }: { balance: number }) {
+  const [hidden, setHidden] = useState(false);
+  useEffect(() => {
+    try {
+      setHidden(localStorage.getItem('pc-hide-balance') === '1');
+    } catch {
+      /* storage unavailable */
+    }
+  }, []);
+  function toggle() {
+    setHidden((h) => {
+      try {
+        localStorage.setItem('pc-hide-balance', h ? '0' : '1');
+      } catch {
+        /* storage unavailable */
+      }
+      return !h;
+    });
+  }
+
+  return (
+    <div className="mb-6 grid grid-cols-[1fr_64px_64px] gap-2 sm:grid-cols-[1fr_96px_96px]">
+      <div className="flex min-w-0 items-center gap-2.5 rounded-[18px] border border-emerald-400/30 bg-[linear-gradient(140deg,rgba(16,185,129,0.16),rgba(15,23,42,0.6))] px-3 py-2.5">
+        <span className="flex h-[34px] w-[34px] flex-shrink-0 items-center justify-center rounded-[11px] bg-emerald-500 text-emerald-950">
+          <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+            <rect x="3" y="6" width="18" height="13" rx="3" />
+            <path d="M3 10h18" />
+            <circle cx="16.5" cy="14.5" r="1.2" fill="currentColor" />
+          </svg>
+        </span>
+        <div className="min-w-0">
+          <div className="flex items-center gap-1.5 text-[10.5px] text-emerald-300">
+            Wallet balance
+            <button
+              type="button"
+              onClick={toggle}
+              aria-label={hidden ? 'Show balance' : 'Hide balance'}
+              aria-pressed={hidden}
+              className="-m-1.5 rounded-md p-1.5 text-emerald-300 transition hover:text-emerald-100"
+            >
+              {hidden ? (
+                <svg className="h-[15px] w-[15px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round">
+                  <path d="M3 3l18 18M10.6 5.1A10 10 0 0112 5c6.5 0 10 7 10 7a17 17 0 01-3.3 4.2M6.6 6.6A17 17 0 002 12s3.5 7 10 7a9.8 9.8 0 005.4-1.6" />
+                </svg>
+              ) : (
+                <svg className="h-[15px] w-[15px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round">
+                  <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" />
+                  <circle cx="12" cy="12" r="3" />
+                </svg>
+              )}
+            </button>
+          </div>
+          <p className="truncate text-lg font-bold tabular-nums text-slate-50">
+            {hidden ? '••••••' : balance.toLocaleString()}{' '}
+            <span className="text-[11.5px] font-medium text-slate-400">Ks</span>
+          </p>
+        </div>
+      </div>
+
+      <Link
+        href="/topup"
+        className="flex flex-col items-center justify-center gap-1.5 rounded-[18px] border border-[#1e2a40] bg-[#0c1426] transition hover:border-emerald-500/50 active:scale-[0.97]"
+      >
+        <span className="flex h-[30px] w-[30px] items-center justify-center rounded-full bg-emerald-500/20 text-emerald-400">
+          <svg className="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round">
+            <path d="M12 5v14M5 12h14" />
+          </svg>
+        </span>
+        <span className="text-[10.5px] font-medium text-slate-300">Top up</span>
+      </Link>
+      <Link
+        href="/orders"
+        className="flex flex-col items-center justify-center gap-1.5 rounded-[18px] border border-[#1e2a40] bg-[#0c1426] transition hover:border-sky-500/50 active:scale-[0.97]"
+      >
+        <span className="flex h-[30px] w-[30px] items-center justify-center rounded-full bg-sky-500/15 text-sky-300">
+          <svg className="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+            <path d="M5 8h14l-1 12H6z" />
+            <path d="M9 8V6a3 3 0 016 0v2" />
+          </svg>
+        </span>
+        <span className="text-[10.5px] font-medium text-slate-300">Orders</span>
+      </Link>
+    </div>
+  );
+}
+
 export function HomeClient({ categories, products, walletBalance, userName, avatarUrl, banners = [] }: Props) {
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [sortBy, setSortBy] = useState<SortOption>('default');
@@ -247,7 +334,7 @@ export function HomeClient({ categories, products, walletBalance, userName, avat
 
   return (
     <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
-      <header className="mb-6 flex items-center justify-between">
+      <header className="mb-4 flex items-center justify-between">
         <div className="flex items-center gap-3">
           {avatarUrl ? (
             <img
@@ -273,38 +360,7 @@ export function HomeClient({ categories, products, walletBalance, userName, avat
         </div>
       </header>
 
-      {walletBalance != null && (
-        <div className={`relative mb-6 ${WINTER_THEME_ENABLED ? 'mt-14' : ''}`}>
-        <Snowman className="absolute -top-[70px] right-3.5 z-[1]" />
-        <div className={`relative overflow-hidden rounded-2xl bg-gradient-to-br from-emerald-500 to-emerald-700 p-5 ${WINTER_THEME_ENABLED ? 'pt-7' : ''}`}>
-          <SnowCap />
-          <p className="text-[13px] text-emerald-50/90">Wallet balance</p>
-          <p className="mb-4 text-3xl font-semibold text-white">
-            {walletBalance.toLocaleString()} <span className="text-base">KS</span>
-          </p>
-          <div className="flex gap-2.5">
-            <Link
-              href="/topup"
-              className="flex flex-1 flex-col items-center gap-1 rounded-xl bg-white/20 py-2.5 text-white transition hover:bg-white/25"
-            >
-              <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
-                <path d="M12 5v14M5 12h14" strokeLinecap="round" />
-              </svg>
-              <span className="text-xs font-medium">Top up</span>
-            </Link>
-            <Link
-              href="/orders"
-              className="flex flex-1 flex-col items-center gap-1 rounded-xl bg-white/20 py-2.5 text-white transition hover:bg-white/25"
-            >
-              <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
-                <path d="M12 8v4l3 2M21 12a9 9 0 11-18 0 9 9 0 0118 0z" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-              <span className="text-xs font-medium">Orders</span>
-            </Link>
-          </div>
-        </div>
-        </div>
-      )}
+      {walletBalance != null && <WalletRow balance={walletBalance} />}
 
       {/* Promo slider; the seasonal greeting shows only when no banners are set */}
       {banners.length > 0 ? <PromoBanners banners={banners} /> : <NewYearBanner />}

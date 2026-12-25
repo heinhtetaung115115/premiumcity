@@ -147,13 +147,11 @@ export function BannerForm({ banner, onDone }: { banner?: PromoBanner; onDone?: 
         )}
 
         <div className="grid grid-cols-2 gap-2">
-          {b.kind === 'text' && (
-            <label className={lbl}>
-              Button text (optional)
-              <input name="buttonLabel" value={b.buttonLabel ?? ''} onChange={set('buttonLabel')} placeholder="Shop now" className={input} />
-            </label>
-          )}
-          <label className={`${lbl} ${b.kind === 'image' ? 'col-span-2' : ''}`}>
+          <label className={lbl}>
+            Button text (optional · needs a link)
+            <input name="buttonLabel" value={b.buttonLabel ?? ''} onChange={set('buttonLabel')} placeholder="Shop now" className={input} />
+          </label>
+          <label className={lbl}>
             Opens when tapped (optional)
             <input name="link" value={b.link ?? ''} onChange={set('link')} placeholder="/product/outline-vpn or https://…" className={input} />
           </label>

@@ -163,6 +163,11 @@ function Slide({ b }: { b: PromoBanner }) {
             <Countdown endsAt={b.endsAt} onImage />
           </div>
         )}
+        {b.buttonLabel && b.link && (
+          <span className="absolute bottom-2.5 right-2.5 rounded-full bg-white px-3.5 py-1.5 text-xs font-bold text-slate-900 shadow-[0_6px_18px_-6px_rgba(0,0,0,0.7)] sm:bottom-4 sm:right-4 sm:px-4 sm:py-2 sm:text-sm">
+            {b.buttonLabel}
+          </span>
+        )}
       </div>
     ) : (
       <div

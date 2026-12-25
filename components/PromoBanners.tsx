@@ -152,6 +152,20 @@ function Countdown({ endsAt, onImage = false }: { endsAt: string; onImage?: bool
   );
 }
 
+/** Polished banner button: gold gradient pill, arrow badge, soft glow and a light sweep. */
+function BannerButton({ label }: { label: string }) {
+  return (
+    <span className="pb-shine relative inline-flex items-center gap-1.5 overflow-hidden rounded-full bg-gradient-to-r from-amber-200 via-yellow-300 to-amber-400 py-1 pl-3.5 pr-1 text-xs font-extrabold text-slate-900 shadow-[0_8px_20px_-6px_rgba(251,191,36,0.75),inset_0_1px_0_rgba(255,255,255,0.7)] ring-1 ring-white/50 sm:py-1.5 sm:pl-4 sm:text-sm">
+      {label}
+      <span className="flex h-6 w-6 items-center justify-center rounded-full bg-slate-900 text-amber-300 sm:h-7 sm:w-7">
+        <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+          <path d="M5 12h14M13 6l6 6-6 6" />
+        </svg>
+      </span>
+    </span>
+  );
+}
+
 function Slide({ b }: { b: PromoBanner }) {
   const inner =
     b.kind === 'image' && b.imageUrl ? (
@@ -164,8 +178,8 @@ function Slide({ b }: { b: PromoBanner }) {
           </div>
         )}
         {b.buttonLabel && b.link && (
-          <span className="absolute bottom-2.5 right-2.5 rounded-full bg-white px-3.5 py-1.5 text-xs font-bold text-slate-900 shadow-[0_6px_18px_-6px_rgba(0,0,0,0.7)] sm:bottom-4 sm:right-4 sm:px-4 sm:py-2 sm:text-sm">
-            {b.buttonLabel}
+          <span className="absolute bottom-2.5 right-2.5 sm:bottom-4 sm:right-4">
+            <BannerButton label={b.buttonLabel} />
           </span>
         )}
       </div>
@@ -192,7 +206,9 @@ function Slide({ b }: { b: PromoBanner }) {
           <p className="mt-1 line-clamp-2 text-[19px] font-bold leading-tight text-white">{b.title}</p>
           {b.subtitle && <p className="line-clamp-2 text-xs leading-snug text-white/80">{b.subtitle}</p>}
           {b.buttonLabel && b.link && (
-            <span className="mt-2 rounded-full bg-white px-3 py-1.5 text-xs font-bold text-slate-900">{b.buttonLabel}</span>
+            <span className="mt-2">
+              <BannerButton label={b.buttonLabel} />
+            </span>
           )}
         </div>
         <div className="relative z-[1]">

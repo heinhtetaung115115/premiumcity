@@ -36,13 +36,12 @@ function monthsFromName(name: unknown): number | null {
   return null;
 }
 
-/** Months free on a longer plan, compared with the 1-month price in the same group (6 လ at 5× = 1 month free). */
-function freeMonths(label: string, price: number, monthlyPrice: number | null): number {
+/** % off on a longer plan, compared with paying the 1-month price every month (6 လ for 25,000 vs 6 × 5,000 = 17% off). */
+function percentOff(label: string, price: number, monthlyPrice: number | null): number {
   const months = monthsInLabel(label);
   if (!months || months <= 1 || !monthlyPrice) return 0;
-  const paid = price / monthlyPrice;
-  const free = months - paid;
-  return free >= 0.95 && Math.abs(free - Math.round(free)) < 0.05 ? Math.round(free) : 0;
+  const pct = Math.round((1 - price / (monthlyPrice * months)) * 100);
+  return pct >= 1 ? pct : 0;
 }
 
 /** Design A: one card per member type (Gold / Platinum), with its lengths inside. */
@@ -94,7 +93,7 @@ function GroupedPlanCards({
               const stock = stockFor(id);
               const out = stock !== null && stock <= 0;
               const selected = !out && selectedId === id;
-              const free = freeMonths(it.label, Number(v.price), monthlyPrice);
+              const off = percentOff(it.label, Number(v.price), monthlyPrice);
               return (
                 <label
                   key={id}
@@ -122,9 +121,9 @@ function GroupedPlanCards({
                     <span className="text-[11px] font-semibold text-red-400">Out of stock</span>
                   ) : (
                     <>
-                      {free > 0 && (
+                      {off > 0 && (
                         <span className="rounded-full bg-amber-400/[0.12] px-2 py-0.5 text-[10.5px] font-semibold text-amber-300">
-                          {free} {free === 1 ? 'month' : 'months'} free
+                          {off}% off
                         </span>
                       )}
                       <span className="flex flex-col items-end">

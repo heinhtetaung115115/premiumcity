@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { notFound } from 'next/navigation';
 import { VpnSlides, WorksInApps } from '@/components/VpnSlides';
 import { listVpnApps } from '@/lib/vpnApps';
@@ -22,6 +23,36 @@ function decodeError(raw: string | undefined | null): string | null {
   } catch {
     return raw;
   }
+}
+
+const PLATFORM_ICONS: Record<string, { label: string; path: ReactNode }> = {
+  phone: { label: 'Phone', path: <><rect x="7" y="2.5" width="10" height="19" rx="2.2" /><path d="M11 18.5h2" /></> },
+  tablet: { label: 'Tablet', path: <><rect x="4" y="3" width="16" height="18" rx="2.2" /><path d="M11 18h2" /></> },
+  computer: { label: 'Computer', path: <><rect x="3" y="4" width="18" height="12" rx="1.8" /><path d="M8 20h8M12 16v4" /></> },
+  tv: { label: 'TV', path: <><rect x="2.5" y="5" width="19" height="12.5" rx="2" /><path d="M8 21h8M9 2.5l3 2.5 3-2.5" /></> },
+};
+
+/** "Available on all platforms" icons, set per product in admin. */
+function PlatformsBox({ platforms }: { platforms: string[] }) {
+  const list = platforms.filter((p) => PLATFORM_ICONS[p]);
+  if (list.length === 0) return null;
+  return (
+    <div className="mb-4 rounded-2xl border border-[#1e2a40] bg-[#0c1426] px-3 pb-2.5 pt-2.5">
+      <p className="mb-2 text-center text-xs font-semibold text-slate-300">
+        {list.length === 4 ? 'Available on all platforms' : 'Available on'}
+      </p>
+      <div className="flex justify-around">
+        {list.map((p) => (
+          <span key={p} className="flex flex-col items-center gap-1 text-emerald-300">
+            <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              {PLATFORM_ICONS[p].path}
+            </svg>
+            <span className="text-[10.5px] text-slate-400">{PLATFORM_ICONS[p].label}</span>
+          </span>
+        ))}
+      </div>
+    </div>
+  );
 }
 
 export default async function ProductPage({
@@ -82,15 +113,28 @@ export default async function ProductPage({
         {/* ── HERO CARD (Design 1: photo top) ── */}
         <section className="overflow-hidden rounded-2xl border border-slate-800 bg-slate-950">
           {/* Product photo */}
-          <div className="relative aspect-[16/10] w-full overflow-hidden bg-slate-800/40">
+          <div
+            className={`relative w-full overflow-hidden bg-slate-800/40 ${
+              isOutlineVpn ? 'aspect-[16/10]' : 'aspect-square sm:aspect-[4/3]'
+            }`}
+          >
             {isOutlineVpn ? (
               <VpnSlides imageUrl={(product as any).imageUrl} alt={product.name} wide dim={!product.isInStock} />
             ) : (product as any).imageUrl ? (
-              <img
-                src={(product as any).imageUrl}
-                alt={product.name}
-                className={`h-full w-full object-cover ${!product.isInStock && isInstant ? 'opacity-60 grayscale' : ''}`}
-              />
+              <>
+                {/* Blurred copy fills any empty space so the whole photo can show uncropped */}
+                <img
+                  src={(product as any).imageUrl}
+                  alt=""
+                  aria-hidden="true"
+                  className="absolute inset-0 h-full w-full scale-110 object-cover opacity-40 blur-2xl"
+                />
+                <img
+                  src={(product as any).imageUrl}
+                  alt={product.name}
+                  className={`relative h-full w-full object-contain ${!product.isInStock && isInstant ? 'opacity-60 grayscale' : ''}`}
+                />
+              </>
             ) : (
               <div className="flex h-full w-full items-center justify-center bg-emerald-500/[0.08] text-emerald-400">
                 <svg className="h-16 w-16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.4}>
@@ -118,6 +162,7 @@ export default async function ProductPage({
 
           {/* Info below photo */}
           <div className="p-5">
+            <PlatformsBox platforms={(product as any).platforms ?? []} />
             {product.category?.name && (
               <p className="text-[10px] uppercase tracking-wide text-slate-500">
                 {product.category.name}

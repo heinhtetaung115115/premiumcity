@@ -1,5 +1,7 @@
 'use client';
 
+import { monthsInLabel, type PlanGroup } from '@/lib/planGroupsShared';
+
 import { useFormStatus } from 'react-dom';
 import OrderProcessingOverlay from '@/components/OrderProcessingOverlay';
 import { useMemo, useState, useEffect, useRef } from 'react';
@@ -32,6 +34,115 @@ function monthsFromName(name: unknown): number | null {
   const m = t.match(/(\d+)\s*(?:months?|mos?\b|လ)/i);
   if (m) return Number(m[1]);
   return null;
+}
+
+/** Months free on a longer plan, compared with the 1-month price in the same group (6 လ at 5× = 1 month free). */
+function freeMonths(label: string, price: number, monthlyPrice: number | null): number {
+  const months = monthsInLabel(label);
+  if (!months || months <= 1 || !monthlyPrice) return 0;
+  const paid = price / monthlyPrice;
+  const free = months - paid;
+  return free >= 0.95 && Math.abs(free - Math.round(free)) < 0.05 ? Math.round(free) : 0;
+}
+
+/** Design A: one card per member type (Gold / Platinum), with its lengths inside. */
+function GroupedPlanCards({
+  groups,
+  variants,
+  selectedId,
+  preferredId,
+  stockFor,
+  onSelect,
+}: {
+  groups: PlanGroup[];
+  variants: any[];
+  selectedId: string | null;
+  preferredId: string | null;
+  stockFor: (id: string) => number | null;
+  onSelect: (id: string) => void;
+}) {
+  const byId: Record<string, any> = {};
+  for (const v of variants) byId[String(v.id)] = v;
+
+  return (
+    <div className="mt-2 space-y-2.5">
+      {groups.map((g) => {
+        const items = g.items.filter((it) => byId[it.variantId]);
+        if (items.length === 0) return null;
+        const monthly = items.map((it) => byId[it.variantId]).find((v, i) => monthsInLabel(items[i].label) === 1);
+        const monthlyPrice = monthly ? Number(monthly.price) : null;
+        const groupSelected = items.some((it) => it.variantId === selectedId);
+        return (
+          <div
+            key={g.name}
+            className={`rounded-2xl border px-3 pb-1 pt-2.5 transition ${
+              groupSelected
+                ? 'border-emerald-500 bg-[linear-gradient(180deg,rgba(16,185,129,0.08),rgba(12,20,38,1))]'
+                : 'border-[#1e2a40] bg-[#0c1426]'
+            }`}
+          >
+            <div className="mb-1 flex items-center gap-2.5 px-1">
+              {g.emoji && <span className="text-lg leading-none">{g.emoji}</span>}
+              <div className="min-w-0">
+                <p className="text-[15px] font-semibold text-slate-50">{g.name}</p>
+                {g.note && <p className="text-[11.5px] text-slate-400">{g.note}</p>}
+              </div>
+            </div>
+            {items.map((it) => {
+              const v = byId[it.variantId];
+              const id = String(v.id);
+              const stock = stockFor(id);
+              const out = stock !== null && stock <= 0;
+              const selected = !out && selectedId === id;
+              const free = freeMonths(it.label, Number(v.price), monthlyPrice);
+              return (
+                <label
+                  key={id}
+                  className={`flex items-center gap-2.5 rounded-lg border-t border-[#16213a] px-1.5 py-2.5 transition focus-within:ring-2 focus-within:ring-emerald-400/60 ${
+                    out ? 'cursor-default opacity-50' : selected ? 'cursor-pointer bg-emerald-500/[0.12]' : 'cursor-pointer hover:bg-slate-800/40'
+                  }`}
+                >
+                  <input
+                    className="sr-only"
+                    type="radio"
+                    name="variantId"
+                    value={id}
+                    disabled={out}
+                    defaultChecked={preferredId !== null && id === preferredId}
+                    onChange={() => onSelect(id)}
+                  />
+                  <span
+                    aria-hidden="true"
+                    className={`h-4 w-4 flex-none rounded-full border-2 transition ${
+                      selected ? 'border-[5px] border-emerald-500' : 'border-slate-600'
+                    }`}
+                  />
+                  <span className="flex-1 text-sm text-slate-200">{it.label}</span>
+                  {out ? (
+                    <span className="text-[11px] font-semibold text-red-400">Out of stock</span>
+                  ) : (
+                    <>
+                      {free > 0 && (
+                        <span className="rounded-full bg-amber-400/[0.12] px-2 py-0.5 text-[10.5px] font-semibold text-amber-300">
+                          {free} {free === 1 ? 'month' : 'months'} free
+                        </span>
+                      )}
+                      <span className="flex flex-col items-end">
+                        {v.compareAtPrice ? <WasPrice amount={v.compareAtPrice} /> : null}
+                        <span className={`text-sm font-bold tabular-nums ${selected ? 'text-emerald-300' : 'text-slate-50'}`}>
+                          {formatKS(Number(v.price))}
+                        </span>
+                      </span>
+                    </>
+                  )}
+                </label>
+              );
+            })}
+          </div>
+        );
+      })}
+    </div>
+  );
 }
 
 function formatKS(amount: number) {
@@ -549,7 +660,16 @@ function PurchaseFormInner({
         ) : (
           <>
             <p className="text-[15px] font-semibold text-slate-50">Choose plan</p>
-            {product.variants.length === 0 ? (
+            {Array.isArray(product.planGroups) && product.planGroups.length > 0 && product.variants.length > 0 ? (
+              <GroupedPlanCards
+                groups={product.planGroups}
+                variants={product.variants}
+                selectedId={selectedVariantId}
+                preferredId={preferredVariantId}
+                stockFor={(id) => (isInstant && !isOutlineVpn ? instantVariantsStock[id] ?? 0 : null)}
+                onSelect={setSelectedVariantId}
+              />
+            ) : product.variants.length === 0 ? (
               <p className="text-xs text-slate-500">Pricing not configured for this product.</p>
             ) : (
               <div className="mt-2 overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/70">

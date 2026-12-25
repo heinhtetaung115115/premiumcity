@@ -1,3 +1,4 @@
+import { loadProductExtras } from './planGroups';
 import { getServiceSupabaseClient } from './supabase';
 import { getVpnStock } from './vpn';
 import type { ProductInputField } from '@/types/product';
@@ -639,8 +640,11 @@ export async function getProductBySlug(slug: string) {
   }
 
   const [withStock] = await applyVpnStock([base]);
+  const extras = (await loadProductExtras([productRow.id]))[productRow.id];
   return {
     ...withStock,
+    planGroups: extras?.planGroups ?? [],
+    platforms: extras?.platforms ?? [],
     imageUrl: (productRow as any).image_url ?? null,
     soldCount,
     category: productRow.category,

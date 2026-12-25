@@ -1,5 +1,6 @@
 'use server';
 
+import { savePlanGroups, savePlatforms, type PlanGroupInput } from '@/lib/planGroups';
 import { looksLikeActivationCode } from '@/lib/deliveryTypes';
 import { notifyBackInStock } from '@/lib/stockAlerts';
 import { toApiUrl } from '@/lib/netflix';
@@ -611,6 +612,13 @@ export async function updateProductAction(formData: FormData) {
 
   if (error) return { success: false, error: error.message };
 
+  if (formData.get('platformsSent') === '1') {
+    const chosen = formData.getAll('platforms').map(String);
+    const perr = await savePlatforms(productId, chosen);
+    // Before migration 0016 the column is missing: only complain if icons were actually chosen.
+    if (perr && chosen.length > 0) return { success: false, error: perr };
+  }
+
   revalidatePath('/admin/products');
   revalidatePath('/');
   redirect('/admin/products?m=product_updated');
@@ -701,4 +709,22 @@ export async function deleteInventoryItemAction(formData: FormData) {
 
   revalidatePath('/admin/products');
   redirect('/admin/products?m=inventory_deleted');
+}
+
+/** Save grouped plans (Gold / Platinum × lengths). Creates/updates the variants automatically. */
+export async function savePlanGroupsAction(formData: FormData) {
+  await requireAdmin();
+  const productId = String(formData.get('productId') ?? '');
+  let groups: PlanGroupInput[] = [];
+  try {
+    groups = JSON.parse(String(formData.get('groups') ?? '[]'));
+  } catch {
+    return { success: false, error: 'Could not read the plan groups' };
+  }
+  if (!productId) return { success: false, error: 'Missing product' };
+  const err = await savePlanGroups(productId, Array.isArray(groups) ? groups : []);
+  if (err) return { success: false, error: err };
+  revalidatePath('/admin/products');
+  revalidatePath('/');
+  redirect('/admin/products?m=variant_updated');
 }

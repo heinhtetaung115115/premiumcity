@@ -14,6 +14,8 @@ import { Button, Card, Input, TextArea } from '@/components/ui';
 import { TagEditor } from './TagEditor';
 import { InventoryUploadForm } from './InventoryUploadForm';
 import { ManualFieldsBuilder } from './ManualFieldsBuilder';
+import { PlanGroupsEditor } from './PlanGroupsEditor';
+import { loadProductExtras } from '@/lib/planGroups';
 import type { Product, ProductVariant, BankAccount } from '@/types/entities';
 
 function mapVariant(row: any): ProductVariant {
@@ -160,6 +162,13 @@ export default async function AdminProductsPage({
     }));
 
   const banks = ((banksData.data ?? []) as any[]).map(mapBank);
+  const extras = await loadProductExtras(products.map((p) => p.id));
+  const PLATFORM_LABELS: [string, string][] = [
+    ['phone', 'Phone'],
+    ['tablet', 'Tablet'],
+    ['computer', 'Computer'],
+    ['tv', 'TV'],
+  ];
 
   const m = (Array.isArray(searchParams?.m)
     ? searchParams?.m[0]
@@ -385,6 +394,23 @@ export default async function AdminProductsPage({
                   <ManualFieldsBuilder initial={product.inputSchema ?? []} compact />
                   <TagEditor initial={product.tags ?? []} />
                   <div className="md:col-span-2">
+                    <input type="hidden" name="platformsSent" value="1" />
+                    <p className="text-[11px] text-slate-500">Available on (icons under the product photo · leave all off to hide)</p>
+                    <div className="mt-1 flex flex-wrap gap-3 text-xs text-slate-300">
+                      {PLATFORM_LABELS.map(([id, label]) => (
+                        <label key={id} className="inline-flex items-center gap-1.5">
+                          <input
+                            type="checkbox"
+                            name="platforms"
+                            value={id}
+                            defaultChecked={(extras[product.id]?.platforms ?? []).includes(id as any)}
+                          />
+                          {label}
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="md:col-span-2">
                     <Button type="submit" variant="secondary" className="text-xs">
                       Save changes
                     </Button>
@@ -393,6 +419,21 @@ export default async function AdminProductsPage({
               </div>
 
               <div className="mt-4 grid gap-4 md:grid-cols-2">
+                <div className="md:col-span-2">
+                  <PlanGroupsEditor
+                    productId={product.id}
+                    initial={(extras[product.id]?.planGroups ?? []).map((g) => ({
+                      name: g.name,
+                      emoji: g.emoji,
+                      note: g.note,
+                      items: g.items.map((it) => ({
+                        variantId: it.variantId,
+                        label: it.label,
+                        price: String(product.variants.find((v) => String(v.id) === it.variantId)?.price ?? ''),
+                      })),
+                    }))}
+                  />
+                </div>
                 <div>
                   <p className="text-xs uppercase text-slate-500">Variants</p>
                   <ul className="mt-2 space-y-2 text-sm text-slate-300">

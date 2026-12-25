@@ -179,7 +179,7 @@ export default async function ProductPage({
         {product.description && (
           <section className="rounded-2xl border border-slate-800 bg-slate-950 px-5 py-4">
             <h2 className="mb-1.5 text-sm font-semibold text-slate-100">Details</h2>
-            <p className="text-sm leading-relaxed text-slate-300">{product.description}</p>
+            <p className="whitespace-pre-line text-sm leading-relaxed text-slate-300">{product.description}</p>
           </section>
         )}
 
@@ -187,7 +187,7 @@ export default async function ProductPage({
         {product.deliveryNote && (
           <section className="rounded-2xl border border-slate-800 bg-slate-950 px-5 py-4">
             <h2 className="mb-1.5 text-sm font-semibold text-slate-100">Delivery info</h2>
-            <p className="text-sm text-slate-300">{product.deliveryNote}</p>
+            <p className="whitespace-pre-line text-sm text-slate-300">{product.deliveryNote}</p>
           </section>
         )}
 

@@ -1,11 +1,12 @@
 // Promo banners for the home page slider. Edited from /admin/banners.
 import { getServiceSupabaseClient } from './supabase';
+import { BANNER_COLOR_IDS, BANNER_ICON_IDS } from '@/components/bannerStyles';
 
 export type BannerKind = 'text' | 'image';
-export const BANNER_COLORS = ['rose', 'blue', 'purple', 'green', 'amber'] as const;
-export const BANNER_ICONS = ['gift', 'rocket', 'shield', 'star', 'none'] as const;
-export type BannerColor = (typeof BANNER_COLORS)[number];
-export type BannerIcon = (typeof BANNER_ICONS)[number];
+export const BANNER_COLORS: readonly string[] = BANNER_COLOR_IDS;
+export const BANNER_ICONS: readonly string[] = BANNER_ICON_IDS;
+export type BannerColor = string;
+export type BannerIcon = string;
 
 export type PromoBanner = {
   id: string;
@@ -32,8 +33,8 @@ function mapRow(r: any): PromoBanner {
     subtitle: r.subtitle ?? null,
     buttonLabel: r.button_label ?? null,
     link: r.link ?? null,
-    color: (BANNER_COLORS as readonly string[]).includes(r.color) ? r.color : 'rose',
-    icon: (BANNER_ICONS as readonly string[]).includes(r.icon) ? r.icon : 'gift',
+    color: BANNER_COLORS.includes(r.color) ? r.color : 'rose',
+    icon: BANNER_ICONS.includes(r.icon) ? r.icon : 'gift',
     imageUrl: r.image_url ?? null,
     position: Number(r.position ?? 0),
     isActive: r.is_active !== false,

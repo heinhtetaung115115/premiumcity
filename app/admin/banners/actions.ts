@@ -32,8 +32,8 @@ function readInput(fd: FormData): BannerInput {
     subtitle: str(fd, 'subtitle'),
     buttonLabel: str(fd, 'buttonLabel'),
     link: str(fd, 'link'),
-    color: (BANNER_COLORS as readonly string[]).includes(color) ? (color as any) : 'rose',
-    icon: (BANNER_ICONS as readonly string[]).includes(icon) ? (icon as any) : 'gift',
+    color: BANNER_COLORS.includes(color) ? color : 'rose',
+    icon: BANNER_ICONS.includes(icon) ? icon : 'gift',
     imageUrl: str(fd, 'imageUrl'),
     endsAt,
   };

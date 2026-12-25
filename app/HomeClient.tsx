@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, type ReactNode } from 'react';
 import Link from 'next/link';
 import { VpnSlideName, VpnSlides } from '@/components/VpnSlides';
 import { PromoBanners } from '@/components/PromoBanners';
@@ -95,7 +95,7 @@ const CAT_COLORS: Record<CatKind, string> = {
 
 function categoryIcon(name: string, cls = 'h-6 w-6') {
   const kind = categoryKind(name);
-  const svg = (children: React.ReactNode) => (
+  const svg = (children: ReactNode) => (
     <svg className={cls} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
       {children}
     </svg>
@@ -163,7 +163,7 @@ function CategoryPill({
   onClick,
 }: {
   label: string;
-  icon: React.ReactNode;
+  icon: ReactNode;
   color: string;
   active: boolean;
   onClick: () => void;

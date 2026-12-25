@@ -4,17 +4,11 @@ import { requireAdmin } from '@/lib/session';
 import { listAllBanners } from '@/lib/banners';
 import { Card } from '@/components/ui/card';
 import { BannerForm } from './BannerForm';
+import { bannerColor } from '@/components/bannerStyles';
 import { deleteBannerAction, moveBannerAction, toggleBannerAction } from './actions';
 
 export const dynamic = 'force-dynamic';
 
-const SWATCH: Record<string, string> = {
-  rose: 'linear-gradient(120deg,#be123c,#7f1d1d)',
-  blue: 'linear-gradient(120deg,#0369a1,#1e1b4b)',
-  purple: 'linear-gradient(120deg,#6d28d9,#312e81)',
-  green: 'linear-gradient(120deg,#059669,#064e3b)',
-  amber: 'linear-gradient(120deg,#d97706,#7c2d12)',
-};
 
 export default async function BannersPage() {
   await requireAdmin();
@@ -50,7 +44,7 @@ export default async function BannersPage() {
                       // eslint-disable-next-line @next/next/no-img-element
                       <img src={b.imageUrl} alt="" className="h-8 w-20 flex-shrink-0 rounded-md object-cover" />
                     ) : (
-                      <span className="h-8 w-20 flex-shrink-0 rounded-md" style={{ background: SWATCH[b.color] }} />
+                      <span className="h-8 w-20 flex-shrink-0 rounded-md" style={{ background: bannerColor(b.color).bg }} />
                     )}
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-semibold text-slate-100">{b.title || '(no title)'}</p>

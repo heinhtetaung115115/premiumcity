@@ -1,24 +1,11 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, type ChangeEvent } from 'react';
 import type { PromoBanner } from '@/lib/banners';
 import { PromoBanners } from '@/components/PromoBanners';
 import { saveBannerAction } from './actions';
-
-const COLORS: { id: string; hex: string; label: string }[] = [
-  { id: 'rose', hex: '#e11d48', label: 'Red' },
-  { id: 'blue', hex: '#0284c7', label: 'Blue' },
-  { id: 'purple', hex: '#7c3aed', label: 'Purple' },
-  { id: 'green', hex: '#059669', label: 'Green' },
-  { id: 'amber', hex: '#d97706', label: 'Orange' },
-];
-const ICONS = [
-  { id: 'gift', label: 'Gift' },
-  { id: 'rocket', label: 'Rocket' },
-  { id: 'shield', label: 'Shield' },
-  { id: 'star', label: 'Star' },
-  { id: 'none', label: 'No icon' },
-];
+import { BANNER_COLOR_DEFS, BANNER_ICON_DEFS } from '@/components/bannerStyles';
+import { BannerIconArt } from '@/components/PromoBanners';
 
 const input =
   'w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-2 text-sm text-slate-100 placeholder:text-slate-600 focus:border-emerald-500 focus:outline-none';
@@ -52,7 +39,7 @@ export function BannerForm({ banner, onDone }: { banner?: PromoBanner; onDone?: 
   const [endsAt, setEndsAt] = useState(yangonDate(banner?.endsAt ?? null));
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  const set = (k: keyof PromoBanner) => (e: React.ChangeEvent<HTMLInputElement>) =>
+  const set = (k: keyof PromoBanner) => (e: ChangeEvent<HTMLInputElement>) =>
     setB((x) => ({ ...x, [k]: e.target.value }));
 
   const previewReady = b.kind === 'image' ? !!b.imageUrl : !!b.title;
@@ -120,18 +107,18 @@ export function BannerForm({ banner, onDone }: { banner?: PromoBanner; onDone?: 
               <input name="subtitle" value={b.subtitle ?? ''} onChange={set('subtitle')} placeholder="VPN plans up to 20% off until 5 Jan" className={input} />
             </label>
             <div className={lbl}>
-              Colour
+              Colour (moving ones have a running gradient)
               <input type="hidden" name="color" value={b.color} />
-              <div className="flex gap-2">
-                {COLORS.map((c) => (
+              <div className="flex flex-wrap gap-2">
+                {BANNER_COLOR_DEFS.map((c) => (
                   <button
                     key={c.id}
                     type="button"
                     title={c.label}
                     aria-label={c.label}
                     onClick={() => setB((x) => ({ ...x, color: c.id as any }))}
-                    className={`h-7 w-7 rounded-full ring-offset-2 ring-offset-slate-950 ${b.color === c.id ? 'ring-2 ring-white' : ''}`}
-                    style={{ background: c.hex }}
+                    className={`relative h-7 w-7 rounded-full ring-offset-2 ring-offset-slate-950 ${b.color === c.id ? 'ring-2 ring-white' : ''} ${c.animated ? 'pb-moving' : ''}`}
+                    style={{ background: c.swatch, backgroundSize: c.animated ? '300% 300%' : undefined }}
                   />
                 ))}
               </div>
@@ -140,15 +127,17 @@ export function BannerForm({ banner, onDone }: { banner?: PromoBanner; onDone?: 
               Icon
               <input type="hidden" name="icon" value={b.icon} />
               <div className="flex flex-wrap gap-1.5">
-                {ICONS.map((ic) => (
+                {BANNER_ICON_DEFS.map((ic) => (
                   <button
                     key={ic.id}
                     type="button"
                     onClick={() => setB((x) => ({ ...x, icon: ic.id as any }))}
-                    className={`rounded-lg border px-2.5 py-1 text-xs ${
+                    title={ic.label}
+                    className={`inline-flex items-center gap-1.5 rounded-lg border px-2 py-1 text-xs ${
                       b.icon === ic.id ? 'border-emerald-500 bg-emerald-500/15 text-emerald-200' : 'border-slate-700 text-slate-300'
                     }`}
                   >
+                    {ic.id !== 'none' && <BannerIconArt icon={ic.id} className="h-5 w-5" />}
                     {ic.label}
                   </button>
                 ))}
@@ -170,7 +159,7 @@ export function BannerForm({ banner, onDone }: { banner?: PromoBanner; onDone?: 
           </label>
         </div>
         <label className={lbl}>
-          Show until (optional · hides itself after this day)
+          Show until (optional · shows a countdown, hides itself after this day)
           <input type="date" name="endsAt" value={endsAt} onChange={(e) => setEndsAt(e.target.value)} className={input} />
         </label>
 
@@ -187,7 +176,9 @@ export function BannerForm({ banner, onDone }: { banner?: PromoBanner; onDone?: 
       <div>
         <p className="mb-2 text-[11px] text-slate-400">Preview</p>
         {previewReady ? (
-          <PromoBanners banners={[{ ...b, link: null }]} />
+          <PromoBanners
+            banners={[{ ...b, link: null, endsAt: endsAt ? new Date(`${endsAt}T23:59:59+06:30`).toISOString() : null }]}
+          />
         ) : (
           <div className="flex h-40 items-center justify-center rounded-[22px] border border-dashed border-slate-700 text-xs text-slate-500">
             {b.kind === 'image' ? 'Paste a picture link to see it' : 'Type a title to see it'}

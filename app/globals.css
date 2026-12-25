@@ -203,3 +203,7 @@ button {
 .pb-bob{animation:pbBob 3s ease-in-out infinite}
 @keyframes pbBob{50%{transform:translateY(-5px) rotate(-3deg)}}
 @media (prefers-reduced-motion: reduce){.pb-bob{animation:none}}
+/* Promo banner "moving" colours: the gradient slowly runs across */
+.pb-moving{animation:pbMove 6s ease-in-out infinite}
+@keyframes pbMove{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
+@media (prefers-reduced-motion: reduce){.pb-moving{animation:none}}

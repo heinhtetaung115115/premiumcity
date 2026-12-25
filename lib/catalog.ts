@@ -623,7 +623,9 @@ export async function getProductBySlug(slug: string) {
 
   // 5) Sold count — total quantity ordered for this product (any status),
   // plus a +100 marketing boost so new products still look popular.
-  let soldCount = 100;
+  // Marketing boost added to real sales. M-Sub Movie starts at 126.
+  const soldBoost = productRow.slug === 'm-sub-movie' ? 126 : 100;
+  let soldCount = soldBoost;
   try {
     const { data: soldRows } = await supabase
       .from('order_items')
@@ -634,9 +636,9 @@ export async function getProductBySlug(slug: string) {
       (sum, r) => sum + (Number(r.quantity) || 1),
       0
     );
-    soldCount = realSold + 100;
+    soldCount = realSold + soldBoost;
   } catch {
-    soldCount = 100;
+    soldCount = soldBoost;
   }
 
   const [withStock] = await applyVpnStock([base]);

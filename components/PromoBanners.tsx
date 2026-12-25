@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { PromoBanner } from '@/lib/banners';
 
 const GRADIENTS: Record<string, string> = {
@@ -14,7 +14,7 @@ const GRADIENTS: Record<string, string> = {
 
 function BannerArt({ icon }: { icon: string }) {
   if (icon === 'none') return null;
-  const art: Record<string, JSX.Element> = {
+  const art: Record<string, ReactNode> = {
     gift: (
       <>
         <rect x="18" y="42" width="64" height="44" rx="6" fill="#fff" opacity=".95" />

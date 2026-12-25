@@ -246,14 +246,14 @@ export function PromoBanners({ banners }: { banners: PromoBanner[] }) {
   if (count === 0) return null;
 
   return (
-    <div className="mb-6">
+    <div className="mx-auto mb-6 w-full sm:max-w-[760px]">
       <div
         ref={ref}
         onPointerDown={() => (paused.current = true)}
         onPointerUp={() => setTimeout(() => (paused.current = false), 2500)}
         onMouseEnter={() => (paused.current = true)}
         onMouseLeave={() => (paused.current = false)}
-        className="flex h-40 snap-x snap-mandatory overflow-x-auto rounded-[22px] shadow-[0_18px_34px_-22px_rgba(0,0,0,0.9)] [scrollbar-width:none] sm:h-48 [&::-webkit-scrollbar]:hidden"
+        className="flex h-40 snap-x snap-mandatory overflow-x-auto rounded-[22px] shadow-[0_18px_34px_-22px_rgba(0,0,0,0.9)] [scrollbar-width:none] sm:h-auto sm:aspect-[12/5] [&::-webkit-scrollbar]:hidden"
       >
         {banners.map((b) => (
           <Slide key={b.id} b={b} />

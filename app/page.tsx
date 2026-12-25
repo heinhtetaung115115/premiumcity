@@ -3,11 +3,12 @@ import { getOptionalSession } from '@/lib/session';
 import { getWalletOverview } from '@/lib/wallet';
 import { getServiceSupabaseClient } from '@/lib/supabase';
 import { HomeClient } from './HomeClient';
+import { listActiveBanners } from '@/lib/banners';
 
 export const dynamic = 'force-dynamic';
 
 export default async function HomePage() {
-  const { categories, products } = await getAllProducts();
+  const [{ categories, products }, banners] = await Promise.all([getAllProducts(), listActiveBanners()]);
 
   let walletBalance: number | null = null;
   let userName: string | null = null;
@@ -43,6 +44,7 @@ export default async function HomePage() {
       walletBalance={walletBalance}
       userName={userName}
       avatarUrl={avatarUrl}
+      banners={banners}
     />
   );
 }

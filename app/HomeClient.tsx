@@ -3,6 +3,8 @@
 import { useState, useMemo } from 'react';
 import Link from 'next/link';
 import { VpnSlideName, VpnSlides } from '@/components/VpnSlides';
+import { PromoBanners } from '@/components/PromoBanners';
+import type { PromoBanner } from '@/lib/banners';
 import { NewYearBanner, SnowCap, Snowman, WINTER_THEME_ENABLED } from '@/components/WinterTheme';
 
 type Category = {
@@ -53,6 +55,7 @@ type Props = {
   walletBalance?: number | null;
   userName?: string | null;
   avatarUrl?: string | null;
+  banners?: PromoBanner[];
 };
 
 function formatKS(amount: number) {
@@ -198,7 +201,7 @@ function ManualIcon() {
   );
 }
 
-export function HomeClient({ categories, products, walletBalance, userName, avatarUrl }: Props) {
+export function HomeClient({ categories, products, walletBalance, userName, avatarUrl, banners = [] }: Props) {
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [sortBy, setSortBy] = useState<SortOption>('default');
   const [searchQuery, setSearchQuery] = useState('');
@@ -303,7 +306,8 @@ export function HomeClient({ categories, products, walletBalance, userName, avat
         </div>
       )}
 
-      <NewYearBanner />
+      {/* Promo slider; the seasonal greeting shows only when no banners are set */}
+      {banners.length > 0 ? <PromoBanners banners={banners} /> : <NewYearBanner />}
 
       {categories.length > 0 && (
         <div className="mb-6">

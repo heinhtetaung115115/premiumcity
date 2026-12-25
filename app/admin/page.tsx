@@ -300,6 +300,19 @@ export default async function AdminHomePage() {
           </Card>
         </Link>
 
+        <Link href="/admin/banners">
+          <Card className="h-full cursor-pointer border-[#26344e] bg-[#151e30] p-4 transition hover:border-emerald-400">
+            <div className="mb-2.5 flex h-9 w-9 items-center justify-center rounded-xl bg-rose-500/15 text-rose-400">
+              <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6}>
+                <rect x="3" y="6" width="18" height="12" rx="3" />
+                <path d="M9 21h6M7 10h6M7 13h4" strokeLinecap="round" />
+              </svg>
+            </div>
+            <p className="text-sm font-semibold text-slate-100">Home banners</p>
+            <p className="mt-1 text-[11px] leading-snug text-slate-500">Promo slider on the home page</p>
+          </Card>
+        </Link>
+
         <Link href="/admin/crypto-rate">
           <Card className="h-full cursor-pointer border-[#26344e] bg-[#151e30] p-4 transition hover:border-emerald-400">
             <div className="mb-2.5 flex h-9 w-9 items-center justify-center rounded-xl bg-teal-500/15 text-teal-400">

@@ -3,7 +3,7 @@
 import { useState, useMemo } from 'react';
 import Link from 'next/link';
 import { VpnSlideName, VpnSlides } from '@/components/VpnSlides';
-import { NewYearBanner, SnowCap, Snowman, TileSnow, WINTER_THEME_ENABLED } from '@/components/WinterTheme';
+import { NewYearBanner, SnowCap, Snowman, WINTER_THEME_ENABLED } from '@/components/WinterTheme';
 
 type Category = {
   id: string;
@@ -66,46 +66,118 @@ function getLowestPrice(product: Product): number {
 
 type SortOption = 'default' | 'price_low' | 'price_high' | 'name_az' | 'name_za';
 
-function categoryIcon(name: string) {
+type CatKind = 'movie' | 'game' | 'vpn' | 'music' | 'office' | 'ai' | 'other';
+
+function categoryKind(name: string): CatKind {
   const n = name.toLowerCase();
-  const cls = 'h-6 w-6';
-  if (n.includes('stream') || n.includes('netflix') || n.includes('video'))
-    return (
-      <svg className={cls} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6}>
-        <rect x="3" y="5" width="18" height="14" rx="2" />
-        <path d="M10 9l5 3-5 3V9z" fill="currentColor" stroke="none" />
-      </svg>
+  if (/stream|netflix|video|movie|series|film|tv/.test(n)) return 'movie';
+  if (/game|gaming/.test(n)) return 'game';
+  if (/vpn|security|outline/.test(n)) return 'vpn';
+  if (/music|spotify|audio/.test(n)) return 'music';
+  if (/microsoft|office|365|canva|design|productiv/.test(n)) return 'office';
+  if (/\bai\b|gpt|claude|gemini|grok|tools?/.test(n)) return 'ai';
+  return 'other';
+}
+
+/** Accent colour for each kind of category (used by the category pills). */
+const CAT_COLORS: Record<CatKind, string> = {
+  movie: '#f43f5e',
+  game: '#fb923c',
+  vpn: '#38bdf8',
+  music: '#22c55e',
+  office: '#f59e0b',
+  ai: '#a78bfa',
+  other: '#94a3b8',
+};
+
+function categoryIcon(name: string, cls = 'h-6 w-6') {
+  const kind = categoryKind(name);
+  const svg = (children: React.ReactNode) => (
+    <svg className={cls} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+      {children}
+    </svg>
+  );
+  if (kind === 'movie')
+    return svg(
+      <>
+        <rect x="3" y="5" width="18" height="14" rx="3" />
+        <path d="M10 9.5l5 2.5-5 2.5z" fill="currentColor" stroke="none" />
+      </>
     );
-  if (n.includes('game') || n.includes('gaming'))
-    return (
-      <svg className={cls} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6}>
+  if (kind === 'game')
+    return svg(
+      <>
         <rect x="2" y="7" width="20" height="10" rx="4" />
-        <path d="M7 12h2M8 11v2" strokeLinecap="round" />
+        <path d="M7 12h2M8 11v2" />
         <circle cx="16" cy="11.5" r="0.8" fill="currentColor" stroke="none" />
         <circle cx="17.5" cy="13" r="0.8" fill="currentColor" stroke="none" />
-      </svg>
+      </>
     );
-  if (n.includes('vpn') || n.includes('security') || n.includes('outline'))
-    return (
-      <svg className={cls} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6}>
-        <path d="M12 3l7 3v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z" />
-        <path d="M9 12l2 2 4-4" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
+  if (kind === 'vpn')
+    return svg(
+      <>
+        <path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z" />
+        <path d="M9 12l2 2 4-4" />
+      </>
     );
-  if (n.includes('music') || n.includes('spotify'))
-    return (
-      <svg className={cls} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6}>
-        <circle cx="12" cy="12" r="9" />
-        <path d="M8 14c2-1 5-1 7 0M8 11c2.5-1 6-1 8 .5M8.5 8.5c2.5-.8 6 0 7.5 1" strokeLinecap="round" />
-      </svg>
+  if (kind === 'music')
+    return svg(
+      <>
+        <path d="M4 15v-3a8 8 0 0116 0v3" />
+        <rect x="3" y="14" width="4" height="6" rx="1.5" />
+        <rect x="17" y="14" width="4" height="6" rx="1.5" />
+      </>
     );
-  return (
-    <svg className={cls} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6}>
+  if (kind === 'office')
+    return svg(
+      <>
+        <rect x="4" y="3" width="16" height="18" rx="2" />
+        <path d="M8 8h8M8 12h8M8 16h5" />
+      </>
+    );
+  if (kind === 'ai')
+    return svg(
+      <>
+        <path d="M12 3l1.8 4.7 4.7 1.8-4.7 1.8L12 16l-1.8-4.7-4.7-1.8 4.7-1.8z" />
+        <path d="M18 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z" />
+      </>
+    );
+  return svg(
+    <>
       <rect x="4" y="4" width="6" height="6" rx="1.5" />
       <rect x="14" y="4" width="6" height="6" rx="1.5" />
       <rect x="4" y="14" width="6" height="6" rx="1.5" />
       <rect x="14" y="14" width="6" height="6" rx="1.5" />
-    </svg>
+    </>
+  );
+}
+
+function CategoryPill({
+  label,
+  icon,
+  color,
+  active,
+  onClick,
+}: {
+  label: string;
+  icon: React.ReactNode;
+  color: string;
+  active: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={active}
+      style={active ? { background: color, borderColor: color } : undefined}
+      className={`inline-flex flex-shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border py-2 pl-2.5 pr-3.5 text-[13px] font-medium transition active:scale-[0.97] ${
+        active ? 'text-[#04130d]' : 'border-[#1e2a40] bg-[#0c1426] text-slate-300 hover:border-slate-600'
+      }`}
+    >
+      <span style={active ? undefined : { color }}>{icon}</span>
+      {label}
+    </button>
   );
 }
 
@@ -237,40 +309,28 @@ export function HomeClient({ categories, products, walletBalance, userName, avat
         <div className="mb-6">
           <div className="mb-3 flex items-center justify-between">
             <p className="text-[15px] font-semibold text-slate-50">Categories</p>
-            {selectedCategory !== 'all' && (
-              <button
-                onClick={() => setSelectedCategory('all')}
-                className="text-xs text-emerald-400 hover:text-emerald-300"
-              >
-                Show all
-              </button>
-            )}
           </div>
-          {/* Horizontal swipeable categories */}
+          {/* Category pills: one row you swipe sideways */}
           <div className="-mx-4 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            <div className="flex gap-3">
+            <div className="flex gap-2">
+              <CategoryPill
+                label="All"
+                icon={categoryIcon('', 'h-[17px] w-[17px]')}
+                color="#34d399"
+                active={selectedCategory === 'all'}
+                onClick={() => setSelectedCategory('all')}
+              />
               {topCategories.map((cat) => {
                 const active = selectedCategory === cat.id;
                 return (
-                  <button
+                  <CategoryPill
                     key={cat.id}
+                    label={cat.name}
+                    icon={categoryIcon(cat.name, 'h-[17px] w-[17px]')}
+                    color={CAT_COLORS[categoryKind(cat.name)]}
+                    active={active}
                     onClick={() => setSelectedCategory(active ? 'all' : cat.id)}
-                    className="flex w-[68px] flex-shrink-0 flex-col items-center gap-1.5"
-                  >
-                    <div
-                      className={`relative flex h-[68px] w-[68px] items-center justify-center rounded-2xl border transition ${
-                        active
-                          ? 'border-emerald-500/60 bg-emerald-500/15 text-emerald-400'
-                          : 'border-slate-800/80 bg-slate-900/50 text-emerald-400 hover:border-emerald-500/40'
-                      }`}
-                    >
-                      {categoryIcon(cat.name)}
-                      <TileSnow />
-                    </div>
-                    <span className="line-clamp-1 w-full text-center text-[11px] text-slate-300">
-                      {cat.name}
-                    </span>
-                  </button>
+                  />
                 );
               })}
             </div>

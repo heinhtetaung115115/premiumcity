@@ -94,6 +94,8 @@ function GroupedPlanCards({
               const out = stock !== null && stock <= 0;
               const selected = !out && selectedId === id;
               const off = percentOff(it.label, Number(v.price), monthlyPrice);
+              const months = monthsInLabel(it.label);
+              const saved = off > 0 && months && monthlyPrice ? monthlyPrice * months - Number(v.price) : 0;
               return (
                 <label
                   key={id}
@@ -131,6 +133,11 @@ function GroupedPlanCards({
                         <span className={`text-sm font-bold tabular-nums ${selected ? 'text-emerald-300' : 'text-slate-50'}`}>
                           {formatKS(Number(v.price))}
                         </span>
+                        {saved > 0 && (
+                          <span className="text-[10.5px] font-medium tabular-nums text-emerald-400/90">
+                            Save {saved.toLocaleString()} Ks
+                          </span>
+                        )}
                       </span>
                     </>
                   )}

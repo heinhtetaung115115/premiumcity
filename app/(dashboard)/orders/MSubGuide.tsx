@@ -4,6 +4,9 @@ import { useState } from 'react';
 
 // Links to M-Sub's own official tutorials (tutorial.msubmovie.com), grouped by device.
 const BASE = 'https://tutorial.msubmovie.com';
+const DOWNLOAD = 'https://app.msubmovie.com';
+const PLAY_PHONE = 'https://play.google.com/store/search?q=My%20M-Sub&c=apps';
+const PLAY_TV = 'https://play.google.com/store/search?q=My%20M-Sub%20for%20TV&c=apps';
 
 type Guide = { title: string; sub?: string; href: string };
 type Device = { id: string; label: string; icon: string; guides: Guide[] };
@@ -14,6 +17,8 @@ const DEVICES: Device[] = [
     label: 'Android',
     icon: 'M7 2.5h10a2 2 0 012 2v15a2 2 0 01-2 2H7a2 2 0 01-2-2v-15a2 2 0 012-2zM11 18.5h2',
     guides: [
+      { title: 'App Download (Direct link)', sub: 'app.msubmovie.com', href: DOWNLOAD },
+      { title: 'Play Store မှာ "My M-Sub" ရှာပါ', href: PLAY_PHONE },
       { title: 'ဇာတ်ကား/စီးရီး Download လုပ်နည်း', sub: 'Gold / Platinum member', href: `${BASE}/?p=473` },
       { title: 'Full screen နဲ့ ကြည့်နည်း', href: `${BASE}/?p=579` },
       { title: 'Device တစ်ခုကနေ Log out ထွက်နည်း', sub: 'Device အရေအတွက် ပြည့်သွားရင်', href: `${BASE}/?p=561` },
@@ -35,7 +40,9 @@ const DEVICES: Device[] = [
     label: 'TV / Box',
     icon: 'M4.5 5h15a2 2 0 012 2v8.5a2 2 0 01-2 2h-15a2 2 0 01-2-2V7a2 2 0 012-2zM8 21h8M9 2.5l3 2.5 3-2.5',
     guides: [
-      { title: 'Android TV / Google TV App', sub: 'Play Store မှာ "My M-Sub For Tv" ရှာပါ', href: `${BASE}/?p=61` },
+      { title: 'Play Store မှာ "My M-Sub for TV" ရှာပါ', sub: 'Android TV / Google TV', href: PLAY_TV },
+      { title: 'App Download (Direct link)', sub: 'Play Store မရှိတဲ့ TV / Box အတွက်', href: DOWNLOAD },
+      { title: 'Android TV / Google TV App ထည့်နည်း', href: `${BASE}/?p=61` },
       { title: 'Android TV Box မှာ App ထည့်နည်း', href: `${BASE}/?p=740` },
       { title: 'Android TV OS မဟုတ်တဲ့ Box/TV (နည်း ၁)', href: `${BASE}/?p=233` },
       { title: 'Android TV OS မဟုတ်တဲ့ Box/TV (နည်း ၂)', href: `${BASE}/?p=251` },
@@ -92,6 +99,18 @@ export function MSubGuide({ standalone = false }: { standalone?: boolean }) {
             ကျွန်တော်တို့ ပို့ပေးတဲ့ Email နဲ့ Password ကို App ထဲမှာ Login ဝင်ပြီး ကြည့်လို့ရပါပြီ။ App ထည့်နည်းကို
             အောက်က သုံးမယ့် Device ကိုရွေးပြီး ကြည့်ပါ။
           </p>
+
+          <a
+            href={DOWNLOAD}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center justify-center gap-2 rounded-xl bg-rose-500 px-4 py-2.5 text-sm font-bold text-white shadow-[0_10px_24px_-12px_rgba(244,63,94,0.9)] transition hover:bg-rose-400"
+          >
+            <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <path d="M12 4v11M7 10l5 5 5-5M5 20h14" />
+            </svg>
+            My M-Sub App Download
+          </a>
 
           <div className="grid grid-cols-4 gap-1.5" role="tablist" aria-label="Device">
             {DEVICES.map((d) => (

@@ -623,8 +623,9 @@ export async function getProductBySlug(slug: string) {
 
   // 5) Sold count — total quantity ordered for this product (any status),
   // plus a +100 marketing boost so new products still look popular.
-  // Marketing boost added to real sales. M-Sub Movie starts at 126.
-  const soldBoost = productRow.slug === 'm-sub-movie' ? 126 : 100;
+  // Marketing boost added to real sales: M-Sub Movie starts at 126, Meitu at 46, others at 100.
+  const soldBoost =
+    productRow.slug === 'm-sub-movie' ? 126 : /meitu/i.test(`${productRow.slug} ${productRow.name}`) ? 46 : 100;
   let soldCount = soldBoost;
   try {
     const { data: soldRows } = await supabase

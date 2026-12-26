@@ -14,7 +14,7 @@ type Device = { id: string; label: string; icon: string; guides: Guide[] };
 const DEVICES: Device[] = [
   {
     id: 'android',
-    label: 'Android',
+    label: 'Android / Tablet',
     icon: 'M7 2.5h10a2 2 0 012 2v15a2 2 0 01-2 2H7a2 2 0 01-2-2v-15a2 2 0 012-2zM11 18.5h2',
     guides: [
       { title: 'App Download (Direct link)', sub: 'app.msubmovie.com', href: DOWNLOAD },
@@ -120,7 +120,7 @@ export function MSubGuide({ standalone = false }: { standalone?: boolean }) {
                 role="tab"
                 aria-selected={d.id === device}
                 onClick={() => setDevice(d.id)}
-                className={`flex flex-col items-center gap-1 rounded-xl border px-1 py-2 text-[11px] font-medium transition ${
+                className={`flex flex-col items-center gap-1 rounded-xl border px-1 py-2 text-center text-[11px] font-medium leading-tight transition ${
                   d.id === device
                     ? 'border-rose-400/60 bg-rose-500/15 text-rose-100'
                     : 'border-slate-800 bg-slate-950/40 text-slate-400 hover:text-slate-200'

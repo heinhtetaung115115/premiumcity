@@ -23,7 +23,7 @@ export default async function BannersPage() {
         </Link>
         <h1 className="mt-1 text-2xl font-semibold text-slate-100">Home banners</h1>
         <p className="mt-1 text-sm text-slate-400">
-          The slider on the home page. Banners change every 4 seconds, in this order. With no banners showing, the seasonal
+          The slider on the home page. Banners change every 3 seconds, in this order. With no banners showing, the seasonal
           greeting card appears instead.
         </p>
       </div>

@@ -3,6 +3,7 @@
 import ManualOrderWaiting from './ManualOrderWaiting';
 import { FixInfoCard } from './FixInfoCard';
 import { ExpressVpnGuide, expressPlatform } from './ExpressVpnGuide';
+import { MSubGuide } from './MSubGuide';
 import { ExpressOtpPanel } from './ExpressOtpPanel';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
@@ -697,9 +698,11 @@ export function OrdersListClient({ orders, page = 1, totalPages = 1, total = 0 }
                               }
                               if (isNetflix) return <NetflixPanel orderItemId={item.id} />;
                               const isExpress = /express\s*vpn/i.test(String(productName));
+                              const isMSub = /m[\s-]*sub/i.test(String(productName));
                               return (
                                 <>
                                   <CredentialsBlock credentials={credentials} />
+                                  {isMSub && <MSubGuide />}
                                   {isExpress && (
                                     <ExpressVpnGuide
                                       platform={expressPlatform(`${productName} ${variantName ?? ''}`)}

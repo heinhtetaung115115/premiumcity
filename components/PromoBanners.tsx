@@ -231,7 +231,7 @@ function Slide({ b }: { b: PromoBanner }) {
   );
 }
 
-/** Home page promo slider: auto-moves every 4s, swipeable, dots underneath. */
+/** Home page promo slider: auto-moves every 3s, swipeable, dots underneath. */
 export function PromoBanners({ banners }: { banners: PromoBanner[] }) {
   const ref = useRef<HTMLDivElement>(null);
   const [index, setIndex] = useState(0);
@@ -260,7 +260,7 @@ export function PromoBanners({ banners }: { banners: PromoBanner[] }) {
     const t = setInterval(() => {
       if (paused.current || document.hidden) return;
       goTo((index + 1) % count);
-    }, 4000);
+    }, 3000);
     return () => clearInterval(t);
   }, [index, count, goTo]);
 

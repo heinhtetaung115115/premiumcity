@@ -11,6 +11,8 @@ type Category = {
   id: string;
   name: string;
   slug: string;
+  /** No products yet: shows a Soon badge and a "coming soon" screen. */
+  comingSoon?: boolean;
 };
 
 /** "HOT DEAL" pill on cards with at least one discounted plan. */
@@ -78,7 +80,7 @@ function categoryKind(name: string): CatKind {
   if (/vpn|security|outline/.test(n)) return 'vpn';
   if (/music|spotify|audio/.test(n)) return 'music';
   if (/microsoft|office|365|canva|design|productiv/.test(n)) return 'office';
-  if (/\bai\b|gpt|claude|gemini|grok|tools?/.test(n)) return 'ai';
+  if (/(^|[^a-z])ai([^a-z]|$)|gpt|claude|gemini|grok|copilot|midjourney|artificial/.test(n)) return 'ai';
   return 'other';
 }
 
@@ -141,8 +143,9 @@ function categoryIcon(name: string, cls = 'h-6 w-6') {
   if (kind === 'ai')
     return svg(
       <>
-        <path d="M12 3l1.8 4.7 4.7 1.8-4.7 1.8L12 16l-1.8-4.7-4.7-1.8 4.7-1.8z" />
-        <path d="M18 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z" />
+        <rect x="5" y="5" width="14" height="14" rx="3.5" />
+        <path d="M9 2.5v2.5M15 2.5v2.5M9 19v2.5M15 19v2.5M2.5 9h2.5M2.5 15h2.5M19 9h2.5M19 15h2.5" />
+        <path d="M12 8.2l1 2.6 2.6 1-2.6 1-1 2.6-1-2.6-2.6-1 2.6-1z" fill="currentColor" stroke="none" />
       </>
     );
   return svg(
@@ -161,12 +164,14 @@ function CategoryPill({
   color,
   active,
   onClick,
+  soon = false,
 }: {
   label: string;
   icon: ReactNode;
   color: string;
   active: boolean;
   onClick: () => void;
+  soon?: boolean;
 }) {
   return (
     <button
@@ -180,6 +185,15 @@ function CategoryPill({
     >
       <span style={active ? undefined : { color }}>{icon}</span>
       {label}
+      {soon && (
+        <span
+          className={`rounded-full px-1.5 py-px text-[9.5px] font-bold ${
+            active ? 'bg-black/20 text-[#04130d]' : 'bg-violet-500/20 text-violet-200'
+          }`}
+        >
+          Soon
+        </span>
+      )}
     </button>
   );
 }
@@ -198,6 +212,36 @@ function ManualIcon() {
       <rect x="2" y="3" width="12" height="10" rx="1.5" stroke="currentColor" strokeWidth="1.3" />
       <path d="M5 7h6M5 9.5h4" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
     </svg>
+  );
+}
+
+/** Shown when a customer opens a category that has no products yet. */
+function ComingSoon({ name }: { name: string }) {
+  const kind = categoryKind(name);
+  const color = CAT_COLORS[kind] ?? '#a78bfa';
+  return (
+    <div className="relative overflow-hidden rounded-3xl border border-violet-500/25 bg-[radial-gradient(90%_80%_at_50%_0%,rgba(139,92,246,0.22),rgba(15,23,42,0.6)_60%)] px-5 pb-8 pt-10 text-center">
+      <div className="cs-stage relative mx-auto h-36 w-36">
+        <span className="cs-ring absolute inset-0 rounded-full border border-dashed" style={{ borderColor: `${color}66` }} />
+        <span className="cs-orbit absolute inset-0">
+          <span className="absolute left-1/2 top-0 -ml-1.5 h-3 w-3 rounded-full" style={{ background: color, boxShadow: `0 0 14px ${color}` }} />
+        </span>
+        <span className="cs-orbit2 absolute inset-3">
+          <span className="absolute bottom-0 left-1/2 -ml-1 h-2 w-2 rounded-full bg-sky-300 shadow-[0_0_10px_#7dd3fc]" />
+        </span>
+        <span
+          className="cs-core absolute inset-8 flex items-center justify-center rounded-[28px] text-white"
+          style={{ background: `linear-gradient(140deg, ${color}, #4c1d95)`, boxShadow: `0 18px 40px -12px ${color}` }}
+        >
+          {categoryIcon(name, 'h-10 w-10')}
+        </span>
+      </div>
+      <p className="cs-shimmer mt-6 bg-[linear-gradient(90deg,#c4b5fd,#ffffff,#c4b5fd)] bg-[length:200%_100%] bg-clip-text text-2xl font-extrabold text-transparent">
+        Coming soon
+      </p>
+      <p className="mt-1.5 text-sm text-slate-300">{name} products မကြာခင် ရောက်လာပါမယ်</p>
+      <p className="mt-0.5 text-xs text-slate-500">We&apos;re adding them now. Check back soon!</p>
+    </div>
   );
 }
 
@@ -293,6 +337,7 @@ export function HomeClient({ categories, products, walletBalance, userName, avat
   const [sortBy, setSortBy] = useState<SortOption>('default');
   const [searchQuery, setSearchQuery] = useState('');
 
+  const selectedCategoryInfo = categories.find((c) => c.id === selectedCategory) ?? null;
   const filteredAndSorted = useMemo(() => {
     let result = [...products];
 
@@ -389,6 +434,7 @@ export function HomeClient({ categories, products, walletBalance, userName, avat
                     icon={categoryIcon(cat.name, 'h-[17px] w-[17px]')}
                     color={CAT_COLORS[categoryKind(cat.name)]}
                     active={active}
+                    soon={!!cat.comingSoon}
                     onClick={() => setSelectedCategory(active ? 'all' : cat.id)}
                   />
                 );
@@ -445,7 +491,9 @@ export function HomeClient({ categories, products, walletBalance, userName, avat
         <span className="text-xs text-slate-500">{filteredAndSorted.length} items</span>
       </div>
 
-      {filteredAndSorted.length === 0 ? (
+      {selectedCategoryInfo?.comingSoon && filteredAndSorted.length === 0 ? (
+        <ComingSoon name={selectedCategoryInfo.name} />
+      ) : filteredAndSorted.length === 0 ? (
         <div className="rounded-2xl border border-slate-800 bg-slate-900/40 px-4 py-10 text-center text-xs text-slate-500">
           No products found. Try a different filter.
         </div>

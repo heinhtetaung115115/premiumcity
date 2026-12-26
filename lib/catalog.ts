@@ -297,11 +297,15 @@ export async function getAllProducts() {
     };
   });
 
-  // Only return categories that have active products
+  // Categories with active products first; empty ones come after, marked "coming soon"
+  // (they show on the home page with a Soon badge until a product is added).
   const usedCategoryIds = new Set(products.map((p) => p.category_id));
-  const activeCategories = categories
-    .filter((c) => usedCategoryIds.has(c.id))
-    .map((c) => ({ id: c.id, name: c.name, slug: c.slug }));
+  const activeCategories = [
+    ...categories.filter((c) => usedCategoryIds.has(c.id)).map((c) => ({ id: c.id, name: c.name, slug: c.slug })),
+    ...categories
+      .filter((c) => !usedCategoryIds.has(c.id))
+      .map((c) => ({ id: c.id, name: c.name, slug: c.slug, comingSoon: true })),
+  ];
 
   return { categories: activeCategories, products: await applyVpnStock(resultProducts) };
 }

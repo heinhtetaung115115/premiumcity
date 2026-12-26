@@ -11,7 +11,7 @@ type Category = {
   id: string;
   name: string;
   slug: string;
-  /** No products yet: shows a Soon badge and a "coming soon" screen. */
+  /** No products yet: tapping it shows the "coming soon" screen. */
   comingSoon?: boolean;
 };
 
@@ -91,7 +91,7 @@ const CAT_COLORS: Record<CatKind, string> = {
   vpn: '#38bdf8',
   music: '#22c55e',
   office: '#f59e0b',
-  ai: '#a78bfa',
+  ai: '#22d3ee',
   other: '#94a3b8',
 };
 
@@ -143,9 +143,9 @@ function categoryIcon(name: string, cls = 'h-6 w-6') {
   if (kind === 'ai')
     return svg(
       <>
-        <rect x="5" y="5" width="14" height="14" rx="3.5" />
-        <path d="M9 2.5v2.5M15 2.5v2.5M9 19v2.5M15 19v2.5M2.5 9h2.5M2.5 15h2.5M19 9h2.5M19 15h2.5" />
-        <path d="M12 8.2l1 2.6 2.6 1-2.6 1-1 2.6-1-2.6-2.6-1 2.6-1z" fill="currentColor" stroke="none" />
+        <rect x="5" y="5" width="14" height="14" rx="3.5" fill="currentColor" fillOpacity={0.18} strokeWidth={2.2} />
+        <path d="M9 2.5v2.5M15 2.5v2.5M9 19v2.5M15 19v2.5M2.5 9h2.5M2.5 15h2.5M19 9h2.5M19 15h2.5" strokeWidth={2.2} />
+        <path d="M12 7.2l1.35 3.45 3.45 1.35-3.45 1.35L12 16.8l-1.35-3.45L7.2 12l3.45-1.35z" fill="currentColor" stroke="none" />
       </>
     );
   return svg(
@@ -164,14 +164,12 @@ function CategoryPill({
   color,
   active,
   onClick,
-  soon = false,
 }: {
   label: string;
   icon: ReactNode;
   color: string;
   active: boolean;
   onClick: () => void;
-  soon?: boolean;
 }) {
   return (
     <button
@@ -185,15 +183,6 @@ function CategoryPill({
     >
       <span style={active ? undefined : { color }}>{icon}</span>
       {label}
-      {soon && (
-        <span
-          className={`rounded-full px-1.5 py-px text-[9.5px] font-bold ${
-            active ? 'bg-black/20 text-[#04130d]' : 'bg-violet-500/20 text-violet-200'
-          }`}
-        >
-          Soon
-        </span>
-      )}
     </button>
   );
 }
@@ -217,8 +206,7 @@ function ManualIcon() {
 
 /** Shown when a customer opens a category that has no products yet. */
 function ComingSoon({ name }: { name: string }) {
-  const kind = categoryKind(name);
-  const color = CAT_COLORS[kind] ?? '#a78bfa';
+  const color = '#a78bfa';
   return (
     <div className="relative overflow-hidden rounded-3xl border border-violet-500/25 bg-[radial-gradient(90%_80%_at_50%_0%,rgba(139,92,246,0.22),rgba(15,23,42,0.6)_60%)] px-5 pb-8 pt-10 text-center">
       <div className="cs-stage relative mx-auto h-36 w-36">
@@ -375,7 +363,16 @@ export function HomeClient({ categories, products, walletBalance, userName, avat
     return result;
   }, [products, selectedCategory, sortBy, searchQuery]);
 
-  const topCategories = categories;
+  // AI sits right after the movie/streaming category.
+  const topCategories = useMemo(() => {
+    const list = [...categories];
+    const ai = list.findIndex((c) => categoryKind(c.name) === 'ai');
+    if (ai < 0) return list;
+    const [aiCat] = list.splice(ai, 1);
+    const movie = list.findIndex((c) => categoryKind(c.name) === 'movie');
+    list.splice(movie >= 0 ? movie + 1 : list.length, 0, aiCat);
+    return list;
+  }, [categories]);
 
   return (
     <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
@@ -434,7 +431,6 @@ export function HomeClient({ categories, products, walletBalance, userName, avat
                     icon={categoryIcon(cat.name, 'h-[17px] w-[17px]')}
                     color={CAT_COLORS[categoryKind(cat.name)]}
                     active={active}
-                    soon={!!cat.comingSoon}
                     onClick={() => setSelectedCategory(active ? 'all' : cat.id)}
                   />
                 );
